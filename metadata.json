@@ -1,0 +1,6 @@
+{
+  "name": "Psicologia Clínica — Autonomia Emocional & Bem-Estar",
+  "description": "Site profissional de psicologia clínica com design editorial sofisticado, cérebro 3D interativo e agendamento direto pelo WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

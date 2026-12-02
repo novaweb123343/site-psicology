@@ -1,0 +1,97 @@
+{
+  "entities": {
+    "ClinicProfile": {
+      "title": "ClinicProfile",
+      "description": "Publicly displayed profile and clinical information for the psychologist website, editable exclusively by the verified administrator.",
+      "type": "object",
+      "properties": {
+        "nome": {
+          "type": "string",
+          "description": "Display name of the psychologist.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "crp": {
+          "type": "string",
+          "description": "Professional CRP registration number.",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "formacao": {
+          "type": "string",
+          "description": "Academic degree and institution.",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "especializacoes": {
+          "type": "string",
+          "description": "Specializations and focus areas.",
+          "minLength": 2,
+          "maxLength": 600
+        },
+        "apresentacao": {
+          "type": "string",
+          "description": "Personal biography and clinical presentation.",
+          "minLength": 2,
+          "maxLength": 1200
+        },
+        "abordagem": {
+          "type": "string",
+          "description": "Therapeutic approach description.",
+          "minLength": 2,
+          "maxLength": 800
+        },
+        "instagram": {
+          "type": "string",
+          "description": "Instagram handle.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "heroPhotoUrl": {
+          "type": "string",
+          "description": "URL or compressed data URI for the hero portrait.",
+          "minLength": 0,
+          "maxLength": 250000
+        },
+        "aboutPhotoUrl": {
+          "type": "string",
+          "description": "URL or compressed data URI for the about section portrait.",
+          "minLength": 0,
+          "maxLength": 250000
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the administrator who updated the profile.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "nome",
+        "crp",
+        "formacao",
+        "especializacoes",
+        "apresentacao",
+        "abordagem",
+        "instagram",
+        "heroPhotoUrl",
+        "aboutPhotoUrl",
+        "updatedByUid",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/site_config/{docId}": {
+      "schema": {
+        "$ref": "#/entities/ClinicProfile"
+      },
+      "description": "Stores the public clinic profile document at /site_config/profile."
+    }
+  }
+}

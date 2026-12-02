@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --color-obsidian: #0B0908;
+  --color-espresso: #140F0D;
+  --color-espresso-soft: #1B1411;
+  --color-champagne: #D4B07A;
+  --color-champagne-light: #E8D2B0;
+  --color-champagne-muted: #9E8259;
+  --color-ivory: #F5EFE8;
+  --color-sand: #C2B6A8;
+  --color-muted-taupe: #8B7F73;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #0B0908;
+    color: #F5EFE8;
+    font-family: var(--font-sans);
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: var(--font-serif);
+  }
+}
+
+.champagne-gradient-text {
+  background: linear-gradient(135deg, #F3E2C7 0%, #D4B07A 48%, #B28952 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.champagne-btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #DEC092 0%, #C79F65 55%, #B4894D 100%);
+  color: #140F0D;
+  box-shadow: 0 12px 32px -10px rgba(212, 176, 122, 0.42);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1), filter 220ms ease;
+}
+
+.champagne-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%) skewX(-18deg);
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 248, 236, 0.42) 50%, transparent 100%);
+  animation: champagneSweep 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.champagne-btn:hover {
+  filter: brightness(1.07);
+  box-shadow: 0 16px 40px -8px rgba(212, 176, 122, 0.56);
+  transform: translateY(-2px);
+}
+
+.champagne-btn:active {
+  transform: translateY(0);
+}
+
+@keyframes champagneSweep {
+  0%, 58% {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  82%, 100% {
+    transform: translateX(150%) skewX(-18deg);
+  }
+}
+
+.editorial-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(212, 176, 122, 0.22) 25%,
+    rgba(243, 226, 199, 0.72) 50%,
+    rgba(212, 176, 122, 0.22) 75%,
+    transparent 100%
+  );
+  opacity: 0.85;
+}
+
+/* Pure GPU-compositor keyframe animations (transform & opacity only = 0 main-thread cost) */
+@keyframes gpuOrbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gpuOrbitSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes gpuFloatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes gpuSheenTravel {
+  0% {
+    transform: translate3d(-130%, 0, 0);
+  }
+  55%, 100% {
+    transform: translate3d(230%, 0, 0);
+  }
+}
+
+@keyframes gpuBreathGlow {
+  0%, 100% {
+    opacity: 0.52;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.06);
+  }
+}
+
+.gpu-spin-fast {
+  animation: gpuOrbitSpin 9s linear infinite;
+}
+
+.gpu-spin-med {
+  animation: gpuOrbitSpin 15s linear infinite;
+}
+
+.gpu-spin-slow {
+  animation: gpuOrbitSpin 32s linear infinite;
+}
+
+.gpu-spin-rev-fast {
+  animation: gpuOrbitSpinReverse 6.5s linear infinite;
+}
+
+.gpu-spin-rev-med {
+  animation: gpuOrbitSpinReverse 11s linear infinite;
+}
+
+.gpu-spin-rev-slow {
+  animation: gpuOrbitSpinReverse 26s linear infinite;
+}
+
+.gpu-float {
+  animation: gpuFloatSlow 3.8s ease-in-out infinite;
+}
+
+.gpu-sheen {
+  animation: gpuSheenTravel 6.5s ease-in-out infinite;
+}
+
+.gpu-breath {
+  animation: gpuBreathGlow 5.5s ease-in-out infinite;
+}
+
+html.luxury-cursor-active,
+html.luxury-cursor-active body,
+html.luxury-cursor-active a,
+html.luxury-cursor-active button,
+html.luxury-cursor-active select,
+html.luxury-cursor-active label,
+html.luxury-cursor-active [role="button"],
+html.luxury-cursor-active [data-cursor] {
+  cursor: none !important;
+}
+
+html.luxury-cursor-active input:not([type="checkbox"]):not([type="radio"]),
+html.luxury-cursor-active textarea {
+  cursor: text !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

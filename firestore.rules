@@ -1,0 +1,105 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'omendasuavida123@gmail.com';
+    }
+
+    function isValidClinicProfile(data) {
+      return data.keys().hasAll([
+          'nome',
+          'crp',
+          'formacao',
+          'especializacoes',
+          'apresentacao',
+          'abordagem',
+          'instagram',
+          'heroPhotoUrl',
+          'aboutPhotoUrl',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'nome',
+          'crp',
+          'formacao',
+          'especializacoes',
+          'apresentacao',
+          'abordagem',
+          'instagram',
+          'heroPhotoUrl',
+          'aboutPhotoUrl',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.nome is string && data.nome.size() >= 2 && data.nome.size() <= 120
+        && data.crp is string && data.crp.size() >= 2 && data.crp.size() <= 40
+        && data.formacao is string && data.formacao.size() >= 2 && data.formacao.size() <= 300
+        && data.especializacoes is string && data.especializacoes.size() >= 2 && data.especializacoes.size() <= 600
+        && data.apresentacao is string && data.apresentacao.size() >= 2 && data.apresentacao.size() <= 1200
+        && data.abordagem is string && data.abordagem.size() >= 2 && data.abordagem.size() <= 800
+        && data.instagram is string && data.instagram.size() >= 1 && data.instagram.size() <= 80
+        && data.heroPhotoUrl is string && data.heroPhotoUrl.size() <= 250000
+        && data.aboutPhotoUrl is string && data.aboutPhotoUrl.size() <= 250000
+        && data.updatedByUid is string
+        && data.updatedByUid == request.auth.uid
+        && data.updatedByUid.size() <= 128
+        && data.updatedAt == request.time;
+    }
+
+    match /site_config/{docId} {
+      allow get: if isValidId(docId) && docId == 'profile';
+      allow list: if false;
+
+      allow create: if isValidId(docId)
+        && docId == 'profile'
+        && isVerifiedAdmin()
+        && isValidClinicProfile(incoming());
+
+      allow update: if isValidId(docId)
+        && docId == 'profile'
+        && isVerifiedAdmin()
+        && isValidClinicProfile(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nome',
+          'crp',
+          'formacao',
+          'especializacoes',
+          'apresentacao',
+          'abordagem',
+          'instagram',
+          'heroPhotoUrl',
+          'aboutPhotoUrl',
+          'updatedByUid',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}
