@@ -14,7 +14,7 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db, googleProvider } from '../firebase';
-import { ADMIN_EMAIL } from '../types/profile';
+import { isAdminEmail } from '../types/profile';
 
 interface AuthContextValue {
   user: User | null;
@@ -44,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      if (nextUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+      if (isAdminEmail(nextUser.email)) {
         setIsAdmin(true);
         setAuthReady(true);
         return;

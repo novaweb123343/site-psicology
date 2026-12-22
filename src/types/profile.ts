@@ -1,4 +1,14 @@
-export const ADMIN_EMAIL = 'omendasuavida123@gmail.com';
+export const ADMIN_EMAIL = 'novawebstudio.br@gmail.com';
+export const ADMIN_EMAILS = [
+  'novawebstudio.br@gmail.com',
+  'omendasuavida123@gmail.com',
+] as const;
+
+export function isAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const normalized = email.trim().toLowerCase();
+  return ADMIN_EMAILS.some((allowed) => allowed.toLowerCase() === normalized);
+}
 
 export const ALLOWED_SESSION_FORMATS = [
   'Online (Brasil e exterior)',
