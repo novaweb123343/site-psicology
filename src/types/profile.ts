@@ -1,8 +1,5 @@
 export const ADMIN_EMAIL = 'novawebstudio.br@gmail.com';
-export const ADMIN_EMAILS = [
-  'novawebstudio.br@gmail.com',
-  'omendasuavida123@gmail.com',
-] as const;
+export const ADMIN_EMAILS = ['novawebstudio.br@gmail.com'] as const;
 
 export function isAdminEmail(email?: string | null): boolean {
   if (!email) return false;

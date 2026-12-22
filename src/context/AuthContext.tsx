@@ -68,11 +68,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Falha ao entrar com Google.';
-      if (msg.includes('popup-closed-by-user')) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code || '')
+          : '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         setAuthError('Login cancelado antes de concluir.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          `Domínio não autorizado (${window.location.hostname}) no projeto Firebase (${auth.app.options.projectId}).`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError('O navegador bloqueou a janela do Google. Permita pop-ups para este site e tente novamente.');
+      } else if (code === 'auth/operation-not-allowed') {
+        setAuthError('O login com Google não está ativado neste projeto Firebase (Authentication → Método de login).');
       } else {
-        setAuthError('Não foi possível autenticar com o Google. Tente novamente.');
+        setAuthError(
+          code
+            ? `Falha ao autenticar com o Google (${code}). Tente novamente.`
+            : 'Não foi possível autenticar com o Google. Tente novamente.'
+        );
       }
     }
   }, []);
