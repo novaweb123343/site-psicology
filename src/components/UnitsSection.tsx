@@ -1,38 +1,32 @@
-import { PointerEvent, useRef, useState } from 'react';
+import { ComponentType, PointerEvent, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Building2, Globe2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Building2, FileText, Globe2, ShieldCheck } from 'lucide-react';
+import { SITE_CONFIG } from '../config/siteConfig';
+import { SITE_TRANSLATIONS, SiteTranslation } from '../config/translations';
+import { useLanguage } from '../context/LanguageContext';
+import { ClinicProfile } from '../types/profile';
 import { Reveal, ScrollFormText, StaggerGroup, StaggerItem } from './Reveal';
 
-const ATTENDANCE_UNITS = [
-  {
-    icon: Building2,
-    title: 'Atendimento Presencial em Consultório',
-    description:
-      'Espaço estruturado, com isolamento acústico e ambientação acolhedora, preparado para receber adolescentes e adultos com total privacidade e conforto.',
-    detail: 'Sessões individuais · Horários agendados com pontualidade',
-  },
-  {
-    icon: Globe2,
-    title: 'Consultório Digital (Online)',
-    description:
-      'Atendimento por videochamada criptografada para todo o Brasil e brasileiros no exterior, preservando o vínculo terapêutico, a escuta qualificada e o sigilo ético.',
-    detail: 'Plataforma privada · Flexibilidade de agenda na sua rotina',
-  },
-];
+const UNIT_ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
+  building: Building2,
+  globe: Globe2,
+};
 
 function UnitTiltCard({
   unit,
   index,
+  ctaLabel,
 }: {
-  unit: (typeof ATTENDANCE_UNITS)[number];
+  unit: SiteTranslation['rates']['locations'][number];
   index: number;
+  ctaLabel: string;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const rectRef = useRef<DOMRect | null>(null);
   const rafRef = useRef<number>(0);
   const [hovered, setHovered] = useState(false);
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, glowX: 50, glowY: 50 });
-  const Icon = unit.icon;
+  const Icon = UNIT_ICON_MAP[unit.icon] || Building2;
 
   const handleEnter = () => {
     setHovered(true);
@@ -106,7 +100,10 @@ function UnitTiltCard({
           className="gpu-sheen pointer-events-none absolute top-0 left-0 h-[1.5px] w-1/2 bg-gradient-to-r from-transparent via-[#F3E2C7]/70 to-transparent"
         />
 
-        <div style={{ transform: 'translateZ(18px)' }} className="relative z-10 flex items-start gap-4">
+        <div
+          style={{ transform: 'translateZ(18px)' }}
+          className="relative z-10 flex items-start gap-4"
+        >
           <div className="w-11 h-11 rounded-xl bg-[#0B0908] border border-[#D4B07A]/35 shadow-[0_0_16px_rgba(212,176,122,0.18)] flex items-center justify-center shrink-0 text-[#D4B07A]">
             <Icon className="w-5 h-5" />
           </div>
@@ -119,15 +116,15 @@ function UnitTiltCard({
               text={unit.description}
               className="mt-2 text-sm text-[#B5A89B] leading-relaxed"
             />
-            <p className="mt-3 text-xs text-[#D4B07A]">{unit.detail}</p>
+            <p className="mt-3 text-xs text-[#D4B07A] leading-relaxed">{unit.detail}</p>
 
             <motion.a
-              href="#agendamento"
+              href="#consultation"
               whileHover={{ scale: 1.04, y: -1 }}
               whileTap={{ scale: 0.97 }}
               className="mt-5 inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-medium champagne-btn whitespace-nowrap"
             >
-              <span>Agende um horário</span>
+              <span>{ctaLabel}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </motion.a>
           </div>
@@ -137,9 +134,14 @@ function UnitTiltCard({
   );
 }
 
-export function UnitsSection() {
+export function UnitsSection({ profile }: { profile: ClinicProfile }) {
+  const { lang } = useLanguage();
+  const rates = SITE_TRANSLATIONS[lang].rates;
+  const { images } = SITE_CONFIG;
+  const clinician = profile;
+
   return (
-    <section className="relative bg-[#0E0B09] py-20 md:py-28 overflow-x-clip">
+    <section id="rates" className="relative bg-[#0E0B09] py-20 md:py-28 overflow-x-clip">
       <div className="editorial-divider mb-20 md:mb-24 -mt-20 md:-mt-28" />
 
       <div
@@ -153,13 +155,13 @@ export function UnitsSection() {
           <StaggerGroup stagger={0.08} delayChildren={0.04}>
             <StaggerItem>
               <p className="text-xs tracking-[0.14em] text-[#D4B07A] mb-3">
-                Espaços de Acolhimento
+                {rates.eyebrow}
               </p>
             </StaggerItem>
           </StaggerGroup>
           <ScrollFormText
             as="h2"
-            text="Unidade de atendimento"
+            text={rates.headline}
             className="font-editorial text-[#F7F1EA] font-medium leading-[1.12]"
             style={{
               fontSize: 'clamp(2rem, 3.4vw, 3rem)',
@@ -180,8 +182,8 @@ export function UnitsSection() {
               >
                 <div className="aspect-[4/3] overflow-hidden relative">
                   <img
-                    src="/src/assets/images/people_therapy_conversation_1796041030213.jpg"
-                    alt="Ambiente reservado e acolhedor para sessões de psicoterapia"
+                    src={images.officePreview}
+                    alt={rates.officeAlt}
                     loading="lazy"
                     decoding="async"
                     className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.07]"
@@ -194,28 +196,75 @@ export function UnitsSection() {
                 <div className="p-5 border-t border-[#D4B07A]/16 flex items-center justify-between gap-3 bg-[#120D0B]">
                   <div className="flex items-center gap-2 text-xs text-[#E8D2B0]">
                     <ShieldCheck className="w-4 h-4 text-[#D4B07A] shrink-0" />
-                    <span>Sigilo profissional & acolhimento</span>
+                    <span>{rates.officeBadge(clinician.name)}</span>
                   </div>
                   <span className="text-[11px] text-[#9E8F82]">50 min</span>
                 </div>
               </motion.div>
-              <div
-                className="gpu-breath mt-4 h-[2px] w-3/4 origin-left rounded-full bg-gradient-to-r from-[#D4B07A] via-[#E8D2B0]/70 to-transparent"
-              />
+              <div className="gpu-breath mt-4 h-[2px] w-3/4 origin-left rounded-full bg-gradient-to-r from-[#D4B07A] via-[#E8D2B0]/70 to-transparent" />
             </Reveal>
           </div>
 
-          {/* Right Column: Two Attendance Units with 3D Hover Tilt + Schedule CTAs */}
+          {/* Right Column: Two Attendance Units */}
           <div className="lg:col-span-7">
             <StaggerGroup stagger={0.14} delayChildren={0.08} className="space-y-7">
-              {ATTENDANCE_UNITS.map((unit, idx) => (
-                <StaggerItem key={unit.title} y={26}>
-                  <UnitTiltCard unit={unit} index={idx} />
+              {rates.locations.map((unit, idx) => (
+                <StaggerItem key={idx} y={26}>
+                  <UnitTiltCard unit={unit} index={idx} ctaLabel={rates.cta} />
                 </StaggerItem>
               ))}
             </StaggerGroup>
           </div>
         </div>
+
+        {/* Clean Rates & Insurance Block */}
+        <Reveal delay={0.12} className="mt-14">
+          <div className="rounded-[22px] bg-[#140F0D] border border-[#D4B07A]/25 p-7 sm:p-9 shadow-2xl">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#D4B07A]/16">
+              <div>
+                <p className="text-xs tracking-[0.14em] text-[#D4B07A] flex items-center gap-2 mb-2">
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>{rates.howItWorksLabel}</span>
+                </p>
+                <h3 className="font-editorial text-2xl sm:text-3xl text-[#F7F1EA] font-medium">
+                  {rates.summary}
+                </h3>
+              </div>
+              <motion.a
+                href="#consultation"
+                whileHover={{ scale: 1.03, y: -1 }}
+                whileTap={{ scale: 0.97 }}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-medium champagne-btn whitespace-nowrap shrink-0"
+              >
+                <span>{rates.cta}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </motion.a>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+              {rates.items.map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-2xl bg-[#0B0908]/80 border border-[#D4B07A]/16 p-5 flex flex-col justify-between gap-2"
+                >
+                  <p className="text-xs tracking-[0.1em] uppercase text-[#D4B07A]">
+                    {item.label}
+                  </p>
+                  <p className="font-editorial text-3xl text-[#F7F1EA] font-medium tabular-nums">
+                    {item.price}
+                  </p>
+                  <p className="text-xs sm:text-sm text-[#B5A89B] leading-relaxed">
+                    {item.note}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <p className="mt-5 text-xs text-[#9E8F82] leading-relaxed">
+              {rates.disclaimer}
+            </p>
+          </div>
+        </Reveal>
       </div>
     </section>
   );

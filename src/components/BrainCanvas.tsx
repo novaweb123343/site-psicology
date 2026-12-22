@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { ChangeEvent, useEffect, useRef, useState } from 'react';
+import { Upload } from 'lucide-react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -10,28 +11,33 @@ import {
   createProceduralBrain,
   createSynapticFilaments,
 } from '../three/brainBuilder';
+import { SITE_TRANSLATIONS } from '../config/translations';
+import { useLanguage } from '../context/LanguageContext';
 
 interface BrainCanvasProps {
   modelUrl?: string;
   modelBuffer?: ArrayBuffer | null;
+  onSelectBrainFile?: (file: File) => void;
 }
 
-function createBlackAndGoldMaterial(sourceMat?: THREE.Material | null): THREE.MeshStandardMaterial {
+function createBlackAndGoldMaterial(sourceMat?: THREE.Material | null): THREE.MeshPhysicalMaterial {
   const std = sourceMat as THREE.MeshStandardMaterial | undefined;
 
-  const mat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#070504'),
-    metalness: 0.48,
-    roughness: 0.26,
-    envMapIntensity: 1.05,
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color('#040302'),
+    metalness: 0.78,
+    roughness: 0.16,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.07,
+    envMapIntensity: 1.75,
     normalMap: std?.normalMap ?? null,
     normalScale: std?.normalScale
-      ? std.normalScale.clone().multiplyScalar(1.25)
+      ? std.normalScale.clone().multiplyScalar(1.35)
       : new THREE.Vector2(1, 1),
     bumpMap: std?.bumpMap ?? null,
-    bumpScale: std?.bumpScale ?? 0.014,
+    bumpScale: std?.bumpScale ?? 0.016,
     aoMap: std?.aoMap ?? null,
-    aoMapIntensity: 1.5,
+    aoMapIntensity: 1.85,
     roughnessMap: std?.roughnessMap ?? null,
   });
 
@@ -43,21 +49,120 @@ function createBlackAndGoldMaterial(sourceMat?: THREE.Material | null): THREE.Me
       vec3 viewDirG = normalize(vViewPosition);
       vec3 normG = normalize(normal);
       float ndotvG = clamp(abs(dot(normG, viewDirG)), 0.0, 1.0);
-      float rimGold = pow(1.0 - ndotvG, 1.62);
-      vec3 obsidianTone = vec3(0.015, 0.011, 0.008);
-      vec3 ivoryChampagneTone = vec3(0.98, 0.91, 0.80);
-      diffuseColor.rgb = mix(obsidianTone, ivoryChampagneTone, smoothstep(0.14, 0.92, rimGold));
-      totalEmissiveRadiance += vec3(0.90, 0.78, 0.62) * pow(1.0 - ndotvG, 1.85) * 1.15;
+      float oneMinusG = max(1.0 - ndotvG, 0.0001);
+      float broadRimG = pow(oneMinusG, 1.38);
+      float sharpRimG = pow(oneMinusG, 2.75);
+      float coreGlossG = pow(ndotvG, 5.2);
+
+      vec3 obsidianDeep = vec3(0.012, 0.009, 0.007);
+      vec3 smokedBronze = vec3(0.20, 0.155, 0.11);
+      vec3 champagneGlow = vec3(0.96, 0.88, 0.73);
+      vec3 ivoryHot = vec3(1.00, 0.97, 0.90);
+
+      vec3 baseG = mix(obsidianDeep, smokedBronze, smoothstep(0.08, 0.78, broadRimG));
+      diffuseColor.rgb = mix(baseG, champagneGlow, smoothstep(0.26, 0.88, broadRimG));
+      diffuseColor.rgb = mix(diffuseColor.rgb, ivoryHot, smoothstep(0.45, 0.96, sharpRimG));
+
+      totalEmissiveRadiance += champagneGlow * broadRimG * 0.68;
+      totalEmissiveRadiance += ivoryHot * sharpRimG * 1.48;
+      totalEmissiveRadiance += smokedBronze * coreGlossG * 0.12;
       `
     );
   };
-  mat.customProgramCacheKey = () => 'black-and-gold-hologram-brain-v5';
+  mat.customProgramCacheKey = () => 'liquid-obsidian-champagne-brain-v7';
 
   return mat;
 }
 
-export function BrainCanvas({ modelUrl, modelBuffer }: BrainCanvasProps) {
+function createTwinklingParticleSystem(
+  count: number,
+  radiusMin: number,
+  radiusMax: number,
+  sizeMin: number,
+  sizeMax: number,
+  colorHex: string,
+  baseOpacity: number,
+  texture: THREE.CanvasTexture,
+  pixelRatio: number,
+  verticalSquash: number
+) {
+  const positions = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  const phases = new Float32Array(count);
+  const alphas = new Float32Array(count);
+
+  for (let i = 0; i < count; i++) {
+    const u = Math.random();
+    const v = Math.random();
+    const theta = u * 2 * Math.PI;
+    const phi = Math.acos(2 * v - 1);
+    const radius = radiusMin + Math.pow(Math.random(), 0.85) * (radiusMax - radiusMin);
+    positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+    positions[i * 3 + 1] = radius * Math.cos(phi) * verticalSquash;
+    positions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
+
+    sizes[i] = sizeMin + Math.random() * (sizeMax - sizeMin);
+    phases[i] = Math.random() * Math.PI * 2;
+    alphas[i] = 0.45 + Math.random() * 0.55;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+  geo.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1));
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uPixelRatio: { value: pixelRatio },
+      uColor: { value: new THREE.Color(colorHex) },
+      uOpacity: { value: baseOpacity },
+      uMap: { value: texture },
+    },
+    vertexShader: `
+      attribute float aSize;
+      attribute float aPhase;
+      attribute float aAlpha;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      varying float vAlpha;
+
+      void main() {
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        float twinkle = 0.55 + 0.45 * sin(uTime * 1.45 + aPhase);
+        vAlpha = aAlpha * twinkle;
+        gl_PointSize = aSize * uPixelRatio * (260.0 / max(-mvPosition.z, 0.8));
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      varying float vAlpha;
+
+      void main() {
+        vec4 tex = texture2D(uMap, gl_PointCoord);
+        float alpha = tex.a * vAlpha * uOpacity;
+        if (alpha < 0.01) discard;
+        gl_FragColor = vec4(uColor * tex.rgb, alpha);
+      }
+    `,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+
+  const points = new THREE.Points(geo, mat);
+  return { points, geo, mat };
+}
+
+export function BrainCanvas({ modelUrl, modelBuffer, onSelectBrainFile }: BrainCanvasProps) {
+  const { lang } = useLanguage();
+  const canvasCopy = SITE_TRANSLATIONS[lang].brainCanvas;
   const containerRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const subjectRootRef = useRef<THREE.Group | null>(null);
   const isSoftwareGlRef = useRef<boolean>(false);
   const externalModelRef = useRef<THREE.Object3D | null>(null);
@@ -66,7 +171,7 @@ export function BrainCanvas({ modelUrl, modelBuffer }: BrainCanvasProps) {
 
   const [isInteracting, setIsInteracting] = useState(false);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadErrorCode, setLoadErrorCode] = useState<'invalid' | 'load' | 'read' | null>(null);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -102,11 +207,12 @@ export function BrainCanvas({ modelUrl, modelBuffer }: BrainCanvasProps) {
 
     const width = container.clientWidth || 480;
     const height = container.clientHeight || 360;
+    const pixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 1.5);
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.24;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 1.5));
+    renderer.toneMappingExposure = 1.32;
+    renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height);
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
@@ -119,70 +225,69 @@ export function BrainCanvas({ modelUrl, modelBuffer }: BrainCanvasProps) {
     const scene = new THREE.Scene();
 
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 40);
-    camera.position.set(2.85, 0.5, 3.42);
+    camera.position.set(2.95, 0.38, 3.05);
 
     let envTarget: THREE.WebGLRenderTarget | null = null;
-    if (!isSoftwareGl) {
-      try {
-        const pmremGenerator = new THREE.PMREMGenerator(renderer);
-        envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
-        scene.environment = envTarget.texture;
-        pmremGenerator.dispose();
-      } catch {
-        // Safe fallback to scene lights
-      }
+    try {
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+      scene.environment = envTarget.texture;
+      pmremGenerator.dispose();
+    } catch {
+      // Safe fallback to scene lights
     }
 
-    const ambientLight = new THREE.AmbientLight(0x4a341e, 0.32);
+    const ambientLight = new THREE.AmbientLight(0x2d2219, 0.28);
     scene.add(ambientLight);
 
-    const hemiLight = new THREE.HemisphereLight(0xd4b07a, 0x080504, 0.46);
+    const hemiLight = new THREE.HemisphereLight(0xf6ead6, 0x050403, 0.56);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffe6c2, 1.85);
-    keyLight.position.set(3.8, 4.2, 3.5);
+    const keyLight = new THREE.DirectionalLight(0xfff4e2, 2.35);
+    keyLight.position.set(3.8, 4.4, 3.6);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xe6be82, 2.55);
-    rimLight.position.set(-4.2, 2.4, -3.6);
+    const rimLight = new THREE.DirectionalLight(0xf4dfc0, 3.15);
+    rimLight.position.set(-4.2, 2.6, -3.4);
     scene.add(rimLight);
 
-    const warmUnderLight = new THREE.PointLight(0xd4a462, 1.25, 8, 2);
-    warmUnderLight.position.set(0.4, -2.2, 1.8);
+    const warmUnderLight = new THREE.PointLight(0xd9b37c, 1.45, 9, 2);
+    warmUnderLight.position.set(0.5, -2.2, 2.1);
     scene.add(warmUnderLight);
 
-    // Subtle luminous champagne particles around the brain
-    const particleCount = 150;
-    const particlePositions = new Float32Array(particleCount * 3);
+    // Dual-layer golden halo: crisp micro-sparks around the brain + soft floating bokeh motes
+    const sparkTexture = createParticleGlowTexture('spark');
+    const bokehTexture = createParticleGlowTexture('bokeh');
 
-    for (let i = 0; i < particleCount; i++) {
-      const u = Math.random();
-      const v = Math.random();
-      const theta = u * 2 * Math.PI;
-      const phi = Math.acos(2 * v - 1);
-      const radius = 1.38 + Math.random() * 1.55;
-      particlePositions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
-      particlePositions[i * 3 + 1] = radius * Math.cos(phi) * 0.85;
-      particlePositions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
-    }
+    const sparkCloud = createTwinklingParticleSystem(
+      240,
+      1.08,
+      2.65,
+      0.045,
+      0.125,
+      '#FFF1D6',
+      0.86,
+      sparkTexture,
+      pixelRatio,
+      0.92
+    );
+    scene.add(sparkCloud.points);
 
-    const particleGeo = new THREE.BufferGeometry();
-    particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
-    const glowTexture = createParticleGlowTexture();
-    const particleMat = new THREE.PointsMaterial({
-      size: 0.068,
-      map: glowTexture,
-      color: new THREE.Color('#F2DEC0'),
-      transparent: true,
-      opacity: 0.78,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      sizeAttenuation: true,
-    });
-    const particles = new THREE.Points(particleGeo, particleMat);
-    scene.add(particles);
+    const bokehCloud = createTwinklingParticleSystem(
+      42,
+      1.35,
+      3.15,
+      0.18,
+      0.42,
+      '#D9B47E',
+      0.34,
+      bokehTexture,
+      pixelRatio,
+      0.98
+    );
+    scene.add(bokehCloud.points);
 
-    // Organic ethereal neural filaments swirling around the brain
+    // Sweeping organic golden neural filaments swirling around the brain
     const filaments = createSynapticFilaments();
     scene.add(filaments.group);
 
@@ -195,10 +300,9 @@ export function BrainCanvas({ modelUrl, modelBuffer }: BrainCanvasProps) {
     subjectRoot.add(procedural.group);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableZoom = true;
-    controls.zoomSpeed = 0.85;
-    controls.minDistance = 2.2;
-    controls.maxDistance = 6.5;
+    controls.enableZoom = false;
+    controls.minDistance = 2.4;
+    controls.maxDistance = 6.0;
     controls.enablePan = false;
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.06;
@@ -281,13 +385,18 @@ export function BrainCanvas({ modelUrl, modelBuffer }: BrainCanvasProps) {
       }
       subjectRoot.position.y = Math.sin(elapsed * 0.95) * 0.06;
 
-      // Counter-rotating swirling neural filaments & luminous particles
-      filaments.group.rotation.y -= delta * 0.1;
-      filaments.group.rotation.z = Math.sin(elapsed * 0.4) * 0.05;
+      // Counter-rotating sweeping neural filaments & twinkling layered particle halos
+      filaments.group.rotation.y -= delta * 0.095;
+      filaments.group.rotation.z = Math.sin(elapsed * 0.36) * 0.055;
       filaments.group.position.y = subjectRoot.position.y;
 
-      particles.rotation.y -= delta * 0.045;
-      particles.rotation.x = Math.sin(elapsed * 0.25) * 0.04;
+      sparkCloud.mat.uniforms.uTime.value = elapsed;
+      sparkCloud.points.rotation.y -= delta * 0.05;
+      sparkCloud.points.rotation.x = Math.sin(elapsed * 0.25) * 0.04;
+
+      bokehCloud.mat.uniforms.uTime.value = elapsed * 0.85;
+      bokehCloud.points.rotation.y += delta * 0.025;
+      bokehCloud.points.rotation.x = Math.cos(elapsed * 0.2) * 0.03;
 
       controls.update();
       renderer.render(scene, camera);
@@ -382,9 +491,12 @@ export function BrainCanvas({ modelUrl, modelBuffer }: BrainCanvasProps) {
       }
 
       filaments.dispose();
-      particleGeo.dispose();
-      particleMat.dispose();
-      glowTexture.dispose();
+      sparkCloud.geo.dispose();
+      sparkCloud.mat.dispose();
+      bokehCloud.geo.dispose();
+      bokehCloud.mat.dispose();
+      sparkTexture.dispose();
+      bokehTexture.dispose();
       envTarget?.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
@@ -398,7 +510,7 @@ export function BrainCanvas({ modelUrl, modelBuffer }: BrainCanvasProps) {
     const subjectRoot = subjectRootRef.current;
     if (!subjectRoot) return;
 
-    setLoadError(null);
+    setLoadErrorCode(null);
     let cancelled = false;
 
     const cleanupExternal = () => {
@@ -484,13 +596,13 @@ export function BrainCanvas({ modelUrl, modelBuffer }: BrainCanvasProps) {
           (gltf) => mountGltf(gltf),
           () => {
             if (!cancelled) {
-              setLoadError('Não foi possível ler o arquivo .glb selecionado.');
+              setLoadErrorCode('read');
               showProcedural();
             }
           }
         );
       } catch {
-        setLoadError('Arquivo .glb inválido.');
+        setLoadErrorCode('invalid');
         showProcedural();
       }
     } else if (modelUrl) {
@@ -500,7 +612,7 @@ export function BrainCanvas({ modelUrl, modelBuffer }: BrainCanvasProps) {
         undefined,
         () => {
           if (!cancelled) {
-            setLoadError('Não foi possível carregar o modelo 3D.');
+            setLoadErrorCode('load');
             showProcedural();
           }
         }
@@ -513,8 +625,18 @@ export function BrainCanvas({ modelUrl, modelBuffer }: BrainCanvasProps) {
     };
   }, [modelUrl, modelBuffer]);
 
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && onSelectBrainFile) {
+      onSelectBrainFile(file);
+    }
+    e.target.value = '';
+  };
+
+  const hasCustomModel = Boolean(modelBuffer || modelUrl);
+
   return (
-    <div className="relative w-full h-[360px] sm:h-[420px] md:h-[480px] lg:h-[520px] select-none">
+    <div className="group relative w-full h-[360px] sm:h-[420px] md:h-[480px] lg:h-[520px] select-none">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-6 rounded-full opacity-55"
@@ -527,28 +649,55 @@ export function BrainCanvas({ modelUrl, modelBuffer }: BrainCanvasProps) {
       {webglUnavailable ? (
         <div className="w-full h-full flex flex-col items-center justify-center text-center px-6 rounded-2xl border border-[#D4B07A]/20 bg-[#140F0D]/70">
           <p className="font-editorial text-2xl text-[#E8D2B0]">
-            Visualização 3D indisponível neste navegador
+            {canvasCopy.webglTitle}
           </p>
           <p className="mt-2 text-xs text-[#9E8F82] max-w-xs">
-            Ative a aceleração de hardware (WebGL) para interagir com o modelo tridimensional.
+            {canvasCopy.webglBody}
           </p>
         </div>
       ) : (
         <div
           ref={containerRef}
-          aria-label="Ilustração tridimensional interativa de um cérebro humano com filamentos neurais"
+          aria-label={canvasCopy.ariaLabel}
           className={`w-full h-full ${isInteracting ? 'cursor-grabbing' : 'cursor-grab'}`}
         />
       )}
 
-      {loadError && (
+      {onSelectBrainFile && !webglUnavailable && (
+        <>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className={`absolute top-3 right-3 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#140F0D]/90 border border-[#D4B07A]/35 text-[11px] text-[#E8D2B0] hover:border-[#E8D2B0]/70 hover:text-white transition-opacity cursor-pointer ${
+              hasCustomModel ? 'opacity-0 group-hover:opacity-100 focus:opacity-100' : 'opacity-65 hover:opacity-100'
+            }`}
+          >
+            <Upload className="w-3 h-3 text-[#D4B07A]" />
+            <span>{hasCustomModel ? canvasCopy.replaceLabel : canvasCopy.uploadLabel}</span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".glb,.gltf"
+            onChange={handleFileChange}
+            className="hidden"
+            aria-label={canvasCopy.uploadAria}
+          />
+        </>
+      )}
+
+      {loadErrorCode && (
         <p className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg bg-[#140F0D] border border-amber-400/50 text-xs text-amber-300 whitespace-nowrap">
-          {loadError}
+          {loadErrorCode === 'invalid'
+            ? canvasCopy.invalidFile
+            : loadErrorCode === 'load'
+              ? canvasCopy.loadFailed
+              : canvasCopy.readFailed}
         </p>
       )}
       {!webglUnavailable && (
         <p className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 text-xs tracking-wide text-[#9E8F82]/85 whitespace-nowrap">
-          Arraste para girar · Rodinha do mouse para zoom
+          {canvasCopy.dragHint}
         </p>
       )}
     </div>

@@ -1,37 +1,13 @@
 import { lazy, PointerEvent, Suspense, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Brain, Sparkles } from 'lucide-react';
+import { SITE_TRANSLATIONS } from '../config/translations';
+import { useLanguage } from '../context/LanguageContext';
 import { Reveal, ScrollFormText, StaggerGroup, StaggerItem } from './Reveal';
 
 const BrainCanvas = lazy(() =>
   import('./BrainCanvas').then((m) => ({ default: m.BrainCanvas }))
 );
-
-const BRAIN_MECHANISMS = [
-  {
-    title: 'Amígdala & Alerta Constante',
-    text: 'Dispara respostas contínuas de ansiedade e tensão quando o estresse se prolonga.',
-  },
-  {
-    title: 'Córtex Pré-Frontal',
-    text: 'A sobrecarga reduz a clareza mental, o foco e a regulação das emoções.',
-  },
-  {
-    title: 'Neuroplasticidade',
-    text: 'A psicoterapia fortalece novas conexões neurais para mais equilíbrio.',
-  },
-];
-
-const EMOTIONAL_SIGNALS = [
-  'Estar ansioso o tempo todo',
-  'Estar irritado o tempo todo',
-  'Se preocupar com a opinião alheia o tempo todo',
-  'Estar triste o tempo todo',
-  'Sensação de cansaço o tempo todo',
-  'Estar em alerta o tempo todo',
-  'Querer agradar a todos o tempo todo',
-  'Se cobrar demais',
-];
 
 const AMBIENT_SPARKS = [
   { left: '10%', top: '20%', size: 4, duration: 5.5, dy: -16 },
@@ -44,9 +20,13 @@ const AMBIENT_SPARKS = [
 
 interface BrainSectionProps {
   modelBuffer?: ArrayBuffer | null;
+  modelUrl?: string;
+  onSelectBrainFile?: (file: File) => void;
 }
 
-export function BrainSection({ modelBuffer }: BrainSectionProps) {
+export function BrainSection({ modelBuffer, modelUrl, onSelectBrainFile }: BrainSectionProps) {
+  const { lang } = useLanguage();
+  const brainCopy = SITE_TRANSLATIONS[lang].brainSection;
   const sectionRef = useRef<HTMLElement>(null);
   const leftPanelRef = useRef<HTMLDivElement>(null);
   const rectRef = useRef<DOMRect | null>(null);
@@ -62,7 +42,7 @@ export function BrainSection({ modelBuffer }: BrainSectionProps) {
 
     const timer = window.setTimeout(() => {
       setShouldMountBrain(true);
-    }, 5300);
+    }, 2400);
 
     const el = sectionRef.current;
     let observer: IntersectionObserver | null = null;
@@ -74,7 +54,7 @@ export function BrainSection({ modelBuffer }: BrainSectionProps) {
             observer?.disconnect();
           }
         },
-        { rootMargin: '180px 0px' }
+        { rootMargin: '420px 0px' }
       );
       observer.observe(el);
     }
@@ -123,14 +103,14 @@ export function BrainSection({ modelBuffer }: BrainSectionProps) {
   };
 
   return (
-    <section ref={sectionRef} id="sinais" className="relative bg-[#070605] overflow-x-clip">
-      {/* Subtle ambient glow behind the 3D Brain on the right */}
+    <section ref={sectionRef} id="signals" className="relative bg-[#070605] overflow-x-clip">
+      {/* Warm ambient champagne aura behind the 3D Brain */}
       <div
         aria-hidden="true"
         className="gpu-breath pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 46% 52% at 76% 48%, rgba(232, 210, 176, 0.09) 0%, transparent 72%)',
+            'radial-gradient(ellipse 48% 54% at 75% 50%, rgba(242, 222, 186, 0.13) 0%, rgba(196, 150, 88, 0.045) 45%, transparent 74%)',
         }}
       />
 
@@ -200,15 +180,15 @@ export function BrainSection({ modelBuffer }: BrainSectionProps) {
                   <StaggerItem>
                     <p className="text-xs tracking-[0.14em] text-[#D4B07A] mb-2.5 flex items-center gap-2">
                       <Brain className="w-3.5 h-3.5" />
-                      <span>Saúde Emocional & Neurociência</span>
+                      <span>{brainCopy.eyebrow}</span>
                     </p>
                   </StaggerItem>
                 </StaggerGroup>
 
                 <ScrollFormText
                   as="h2"
-                  text="Não é normal e não é saudável viver constantemente no limite."
-                  highlightPhrase="não é saudável"
+                  text={brainCopy.headline}
+                  highlightPhrase={brainCopy.highlightPhrase}
                   className="font-editorial text-[#F7F1EA] font-medium leading-[1.06] mb-3.5"
                   style={{
                     fontSize: 'clamp(1.95rem, 3.25vw, 2.85rem)',
@@ -218,7 +198,7 @@ export function BrainSection({ modelBuffer }: BrainSectionProps) {
 
                 <ScrollFormText
                   as="p"
-                  text="Quando o cérebro permanece em estado de ameaça prolongada, emoções reprimidas e pensamentos acelerados passam a afetar seu sono, clareza e equilíbrio diário."
+                  text={brainCopy.subtitle}
                   className="text-sm md:text-[15px] leading-relaxed text-[#B5A89B] mb-6"
                 />
 
@@ -228,10 +208,10 @@ export function BrainSection({ modelBuffer }: BrainSectionProps) {
                   delayChildren={0.08}
                   className="divide-y divide-[#D4B07A]/18 border-y border-[#D4B07A]/18"
                 >
-                  {EMOTIONAL_SIGNALS.map((signal, index) => {
+                  {brainCopy.signals.map((signal, index) => {
                     const isRowHovered = hoveredSignalIdx === index;
                     return (
-                      <StaggerItem key={signal} y={12}>
+                      <StaggerItem key={index} y={12}>
                         <motion.div
                           onPointerEnter={() => setHoveredSignalIdx(index)}
                           onPointerLeave={() => setHoveredSignalIdx(null)}
@@ -271,8 +251,8 @@ export function BrainSection({ modelBuffer }: BrainSectionProps) {
                   delayChildren={0.14}
                   className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3"
                 >
-                  {BRAIN_MECHANISMS.map((item, idx) => (
-                    <StaggerItem key={item.title} y={14}>
+                  {brainCopy.mechanisms.map((item, idx) => (
+                    <StaggerItem key={idx} y={14}>
                       <motion.div
                         whileHover={{ y: -5, borderColor: 'rgba(212, 176, 122, 0.55)' }}
                         transition={{ duration: 0.2 }}
@@ -294,12 +274,10 @@ export function BrainSection({ modelBuffer }: BrainSectionProps) {
                 <Reveal delay={0.2}>
                   <div className="mt-5 space-y-1.5">
                     <p className="text-xs leading-relaxed text-[#9E8F82]">
-                      Esses sintomas não definem quem você é — são apenas um sinal de que você
-                      precisa aprender a regular e equilibrar suas emoções.
+                      {brainCopy.footerNote}
                     </p>
                     <p className="text-sm font-medium text-[#E8D2B0]">
-                      Não acumule suas dificuldades e tensões do dia a dia, cuide da sua saúde
-                      mental.
+                      {brainCopy.footerHighlight}
                     </p>
                   </div>
                 </Reveal>
@@ -319,7 +297,11 @@ export function BrainSection({ modelBuffer }: BrainSectionProps) {
                       </div>
                     }
                   >
-                    <BrainCanvas modelBuffer={modelBuffer} />
+                    <BrainCanvas
+                      modelBuffer={modelBuffer}
+                      modelUrl={modelUrl}
+                      onSelectBrainFile={onSelectBrainFile}
+                    />
                   </Suspense>
                 ) : (
                   <div className="w-full h-[360px] sm:h-[420px] md:h-[480px] lg:h-[520px]" />
@@ -346,18 +328,17 @@ export function BrainSection({ modelBuffer }: BrainSectionProps) {
         <div className="relative z-10 max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <Reveal delay={0.05}>
             <p className="font-editorial text-xl md:text-2xl font-medium text-[#140F0D] max-w-2xl leading-snug">
-              Um acompanhamento psicológico estruturado ajuda você a construir equilíbrio, clareza e
-              autonomia emocional de forma duradoura.
+              {brainCopy.bandQuote}
             </p>
           </Reveal>
           <motion.a
-            href="#agendamento"
+            href="#consultation"
             whileHover={{ scale: 1.04, y: -2 }}
             whileTap={{ scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 320, damping: 20 }}
             className="group inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-[#140F0D] text-[#F5EFE8] text-sm font-medium hover:bg-[#231A16] shadow-[0_12px_28px_-8px_rgba(20,15,13,0.55)] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#140F0D]"
           >
-            <span>Agendar agora</span>
+            <span>{brainCopy.bandCta}</span>
             <ArrowRight className="w-4 h-4 text-[#D4B07A] transition-transform duration-200 group-hover:translate-x-1" />
           </motion.a>
         </div>

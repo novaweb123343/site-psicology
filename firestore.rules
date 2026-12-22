@@ -1,15 +1,20 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Global default-deny safety net
+    // Global safety net: deny everything by default
     match /{document=**} {
       allow read, write: if false;
     }
 
     function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string &&
+        slug.size() >= 2 &&
+        slug.size() <= 80 &&
+        slug.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$');
     }
 
     function incoming() {
@@ -24,82 +29,211 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isVerifiedAdmin() {
-      return isSignedIn()
-        && request.auth.token.email_verified == true
-        && request.auth.token.email == 'omendasuavida123@gmail.com';
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'omendasuavida123@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isSafeUrl(url) {
+      return url is string && url.size() <= 500 && (
+        url.matches('^https://.*') ||
+        url.matches('^/[a-zA-Z0-9_\\-./]+$')
+      );
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 5 &&
+        email.size() <= 150 &&
+        email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidHexColor(color) {
+      return color is string &&
+        color.size() == 7 &&
+        color.matches('^#[0-9a-fA-F]{6}$');
     }
 
     function isValidClinicProfile(data) {
       return data.keys().hasAll([
-          'nome',
-          'crp',
-          'formacao',
-          'especializacoes',
-          'apresentacao',
-          'abordagem',
-          'instagram',
-          'heroPhotoUrl',
-          'aboutPhotoUrl',
-          'updatedByUid',
-          'updatedAt'
-        ])
-        && data.keys().hasOnly([
-          'nome',
-          'crp',
-          'formacao',
-          'especializacoes',
-          'apresentacao',
-          'abordagem',
-          'instagram',
-          'heroPhotoUrl',
-          'aboutPhotoUrl',
-          'updatedByUid',
-          'updatedAt'
-        ])
-        && data.nome is string && data.nome.size() >= 2 && data.nome.size() <= 120
-        && data.crp is string && data.crp.size() >= 2 && data.crp.size() <= 40
-        && data.formacao is string && data.formacao.size() >= 2 && data.formacao.size() <= 300
-        && data.especializacoes is string && data.especializacoes.size() >= 2 && data.especializacoes.size() <= 600
-        && data.apresentacao is string && data.apresentacao.size() >= 2 && data.apresentacao.size() <= 1200
-        && data.abordagem is string && data.abordagem.size() >= 2 && data.abordagem.size() <= 800
-        && data.instagram is string && data.instagram.size() >= 1 && data.instagram.size() <= 80
-        && data.heroPhotoUrl is string && data.heroPhotoUrl.size() <= 250000
-        && data.aboutPhotoUrl is string && data.aboutPhotoUrl.size() <= 250000
-        && data.updatedByUid is string
-        && data.updatedByUid == request.auth.uid
-        && data.updatedByUid.size() <= 128
-        && data.updatedAt == request.time;
+          'name', 'title', 'licenseNumber', 'cityState', 'officeAddress',
+          'phone', 'displayEmail', 'hours', 'sessionLength', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'siteTitle', 'name', 'title', 'licenseNumber', 'cityState', 'officeAddress',
+          'phone', 'displayEmail', 'hours', 'sessionLength', 'instagram',
+          'education', 'specialtiesSummary', 'bio', 'clinicalApproach',
+          'heroEyebrow', 'heroHeadlineStart', 'heroHeadlineHighlight',
+          'heroHeadlineEnd', 'heroSubtitle', 'heroPrimaryCta',
+          'portraitUrl', 'updatedAt'
+        ]) &&
+        (!('siteTitle' in data) || (data.siteTitle is string && data.siteTitle.size() <= 120)) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+        data.licenseNumber is string && data.licenseNumber.size() >= 2 && data.licenseNumber.size() <= 120 &&
+        data.cityState is string && data.cityState.size() >= 2 && data.cityState.size() <= 100 &&
+        data.officeAddress is string && data.officeAddress.size() >= 2 && data.officeAddress.size() <= 200 &&
+        data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 30 &&
+        isValidEmail(data.displayEmail) &&
+        data.hours is string && data.hours.size() >= 2 && data.hours.size() <= 100 &&
+        data.sessionLength is string && data.sessionLength.size() >= 2 && data.sessionLength.size() <= 80 &&
+        (!('instagram' in data) || (data.instagram is string && data.instagram.size() <= 80)) &&
+        (!('education' in data) || (data.education is string && data.education.size() <= 240)) &&
+        (!('specialtiesSummary' in data) || (data.specialtiesSummary is string && data.specialtiesSummary.size() <= 400)) &&
+        (!('bio' in data) || (data.bio is string && data.bio.size() <= 1200)) &&
+        (!('clinicalApproach' in data) || (data.clinicalApproach is string && data.clinicalApproach.size() <= 600)) &&
+        (!('heroEyebrow' in data) || (data.heroEyebrow is string && data.heroEyebrow.size() <= 120)) &&
+        (!('heroHeadlineStart' in data) || (data.heroHeadlineStart is string && data.heroHeadlineStart.size() <= 80)) &&
+        (!('heroHeadlineHighlight' in data) || (data.heroHeadlineHighlight is string && data.heroHeadlineHighlight.size() <= 80)) &&
+        (!('heroHeadlineEnd' in data) || (data.heroHeadlineEnd is string && data.heroHeadlineEnd.size() <= 80)) &&
+        (!('heroSubtitle' in data) || (data.heroSubtitle is string && data.heroSubtitle.size() <= 500)) &&
+        (!('heroPrimaryCta' in data) || (data.heroPrimaryCta is string && data.heroPrimaryCta.size() <= 60)) &&
+        (!('portraitUrl' in data) || data.portraitUrl == '' || isSafeUrl(data.portraitUrl)) &&
+        data.updatedAt == request.time;
     }
 
-    match /site_config/{docId} {
-      allow get: if isValidId(docId) && docId == 'profile';
+    function isValidPsychologist(data, slug) {
+      return data.keys().hasAll([
+          'id', 'slug', 'name', 'professionalTitle', 'profilePhoto',
+          'biography', 'specialties', 'email', 'phone', 'address',
+          'primaryColor', 'secondaryColor', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'slug', 'name', 'professionalTitle', 'profilePhoto',
+          'biography', 'specialties', 'email', 'phone', 'address',
+          'primaryColor', 'secondaryColor', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == slug &&
+        data.slug is string && data.slug == slug &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.professionalTitle is string && data.professionalTitle.size() >= 2 && data.professionalTitle.size() <= 100 &&
+        (data.profilePhoto == '' || isSafeUrl(data.profilePhoto)) &&
+        data.biography is string && data.biography.size() <= 1500 &&
+        data.specialties is list && data.specialties.size() <= 12 &&
+        (data.specialties.size() == 0 || (data.specialties[0] is string && data.specialties[0].size() >= 1 && data.specialties[0].size() <= 80)) &&
+        isValidEmail(data.email) &&
+        data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 30 &&
+        data.address is string && data.address.size() <= 200 &&
+        isValidHexColor(data.primaryColor) &&
+        isValidHexColor(data.secondaryColor) &&
+        data.status is string && data.status in ['published', 'disabled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll([
+          'fullName', 'email', 'phone', 'sessionFormat',
+          'preferredDayTime', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'fullName', 'email', 'phone', 'sessionFormat',
+          'preferredDayTime', 'psychologistSlug', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        isValidEmail(data.email) &&
+        data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 30 &&
+        data.sessionFormat is string && data.sessionFormat in ['Online (Brasil e exterior)', 'Presencial'] &&
+        data.preferredDayTime is string && data.preferredDayTime in ['Manhã', 'Tarde', 'Noite', 'Horário flexível'] &&
+        (!('psychologistSlug' in data) || isValidSlug(data.psychologistSlug)) &&
+        data.status is string && data.status in ['new', 'contacted', 'scheduled', 'archived'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    // Startup connection check document only
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+
+    // Admin membership markers: self-read allowed for verified users; all client writes forbidden
+    match /admins/{userId} {
+      allow get: if isEmailVerified() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Public main clinic profile (only 'default' doc), editable strictly by verified admins
+    match /clinics/{clinicId} {
+      allow get: if isValidId(clinicId) && clinicId == 'default';
       allow list: if false;
-
-      allow create: if isValidId(docId)
-        && docId == 'profile'
-        && isVerifiedAdmin()
-        && isValidClinicProfile(incoming());
-
-      allow update: if isValidId(docId)
-        && docId == 'profile'
-        && isVerifiedAdmin()
-        && isValidClinicProfile(incoming())
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'nome',
-          'crp',
-          'formacao',
-          'especializacoes',
-          'apresentacao',
-          'abordagem',
-          'instagram',
-          'heroPhotoUrl',
-          'aboutPhotoUrl',
-          'updatedByUid',
-          'updatedAt'
+      allow create: if isEmailVerified() &&
+        isValidId(clinicId) &&
+        clinicId == 'default' &&
+        isValidClinicProfile(incoming()) &&
+        isAdmin();
+      allow update: if isEmailVerified() &&
+        isValidId(clinicId) &&
+        clinicId == 'default' &&
+        isValidClinicProfile(incoming()) &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'siteTitle', 'name', 'title', 'licenseNumber', 'cityState', 'officeAddress',
+          'phone', 'displayEmail', 'hours', 'sessionLength', 'instagram',
+          'education', 'specialtiesSummary', 'bio', 'clinicalApproach',
+          'heroEyebrow', 'heroHeadlineStart', 'heroHeadlineHighlight',
+          'heroHeadlineEnd', 'heroSubtitle', 'heroPrimaryCta',
+          'portraitUrl', 'updatedAt'
         ]);
-
       allow delete: if false;
+    }
+
+    // Independent psychologist demos keyed by unique URL slug
+    match /psychologists/{slug} {
+      // Visitors can ONLY read published demos by exact slug; admins can read any status
+      allow get: if isValidSlug(slug) && (
+        existing().status == 'published' ||
+        isAdmin()
+      );
+      // Listing all psychologists is strictly restricted to verified admins (prevents scraping)
+      allow list: if isEmailVerified() && isAdmin();
+      allow create: if isEmailVerified() &&
+        isValidSlug(slug) &&
+        isValidPsychologist(incoming(), slug) &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if isEmailVerified() &&
+        isValidSlug(slug) &&
+        isValidPsychologist(incoming(), slug) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().id == existing().id &&
+        incoming().slug == existing().slug &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'professionalTitle', 'profilePhoto', 'biography',
+          'specialties', 'email', 'phone', 'address',
+          'primaryColor', 'secondaryColor', 'status', 'updatedAt'
+        ]);
+      allow delete: if isEmailVerified() && isValidSlug(slug) && isAdmin();
+    }
+
+    // Private appointment requests (PII strictly isolated to verified admins)
+    match /appointments/{appointmentId} {
+      allow get: if isEmailVerified() && isValidId(appointmentId) && isAdmin();
+      allow list: if isEmailVerified() && isAdmin();
+      allow create: if isValidId(appointmentId) &&
+        isValidAppointment(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time;
+      allow update: if isEmailVerified() &&
+        isValidId(appointmentId) &&
+        isValidAppointment(incoming()) &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().fullName == existing().fullName &&
+        incoming().email == existing().email &&
+        incoming().phone == existing().phone &&
+        incoming().sessionFormat == existing().sessionFormat &&
+        incoming().preferredDayTime == existing().preferredDayTime &&
+        (!('psychologistSlug' in existing()) || incoming().psychologistSlug == existing().psychologistSlug);
+      allow delete: if isEmailVerified() && isValidId(appointmentId) && isAdmin();
     }
   }
 }

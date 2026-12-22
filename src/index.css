@@ -33,7 +33,12 @@
 }
 
 .champagne-gradient-text {
-  background: linear-gradient(135deg, #F3E2C7 0%, #D4B07A 48%, #B28952 100%);
+  background: linear-gradient(
+    135deg,
+    var(--theme-secondary, #F3E2C7) 0%,
+    var(--theme-primary, #D4B07A) 48%,
+    var(--theme-deep, #B28952) 100%
+  );
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -41,9 +46,14 @@
 .champagne-btn {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #DEC092 0%, #C79F65 55%, #B4894D 100%);
-  color: #140F0D;
-  box-shadow: 0 12px 32px -10px rgba(212, 176, 122, 0.42);
+  background: linear-gradient(
+    135deg,
+    var(--theme-secondary, #DEC092) 0%,
+    var(--theme-primary, #C79F65) 55%,
+    var(--theme-deep, #B4894D) 100%
+  );
+  color: var(--theme-btn-text, #140F0D);
+  box-shadow: 0 12px 32px -10px rgba(var(--theme-rgb, 212, 176, 122), 0.42);
   transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1), filter 220ms ease;
 }
 
@@ -59,7 +69,7 @@
 
 .champagne-btn:hover {
   filter: brightness(1.07);
-  box-shadow: 0 16px 40px -8px rgba(212, 176, 122, 0.56);
+  box-shadow: 0 16px 40px -8px rgba(var(--theme-rgb, 212, 176, 122), 0.56);
   transform: translateY(-2px);
 }
 
@@ -81,9 +91,9 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(212, 176, 122, 0.22) 25%,
-    rgba(243, 226, 199, 0.72) 50%,
-    rgba(212, 176, 122, 0.22) 75%,
+    rgba(var(--theme-rgb, 212, 176, 122), 0.22) 25%,
+    var(--theme-secondary, rgba(243, 226, 199, 0.72)) 50%,
+    rgba(var(--theme-rgb, 212, 176, 122), 0.22) 75%,
     transparent 100%
   );
   opacity: 0.85;

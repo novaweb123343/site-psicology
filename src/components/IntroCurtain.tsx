@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
+import { SITE_TRANSLATIONS } from '../config/translations';
+import { useLanguage } from '../context/LanguageContext';
 
 interface IntroCurtainProps {
   brandName: string;
@@ -22,12 +24,13 @@ interface GoldParticle {
 const GOLD_PALETTE = ['#FFF4DF', '#F3DFC1', '#D4B07A', '#C39453', '#E8D2B0'];
 
 export function IntroCurtain({ brandName, onRevealStart, onComplete }: IntroCurtainProps) {
+  const { lang } = useLanguage();
+  const copy = SITE_TRANSLATIONS[lang];
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<'draw' | 'dissolve' | 'reveal'>('draw');
   const [done, setDone] = useState(false);
 
-  const displayBrand =
-    brandName && brandName !== 'Nome da Psicóloga' ? brandName : 'Psicologia Clínica';
+  const displayBrand = brandName?.trim() || (lang === 'en' ? 'Clinical Psychology' : 'Psicologia Clínica');
 
   // Lock page scroll only while intro curtain is active
   useEffect(() => {
@@ -400,7 +403,7 @@ export function IntroCurtain({ brandName, onRevealStart, onComplete }: IntroCurt
           onClick={handleSkip}
           className="fixed bottom-6 right-6 z-30 text-[11px] tracking-[0.14em] uppercase text-[#9E8F82] hover:text-[#E8D2B0] transition-colors cursor-pointer"
         >
-          Pular intro
+          {copy.introSkip}
         </button>
       </motion.div>
   );

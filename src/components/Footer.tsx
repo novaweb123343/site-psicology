@@ -1,23 +1,24 @@
 import { motion } from 'motion/react';
-import { Instagram, Lock, MessageCircle, MessageSquareHeart } from 'lucide-react';
-import { WHATSAPP_BASE_URL, WHATSAPP_DISPLAY } from '../data/defaultProfile';
-import { PsychologistProfile } from '../types/profile';
+import { Clock, Instagram, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import { SITE_TRANSLATIONS } from '../config/translations';
+import { useLanguage } from '../context/LanguageContext';
+import { ClinicProfile } from '../types/profile';
 import { StaggerGroup, StaggerItem } from './Reveal';
 
 interface FooterProps {
-  profile: PsychologistProfile;
-  isAdmin: boolean;
-  onOpenEditor: () => void;
-  onOpenFeedback: () => void;
+  profile: ClinicProfile;
+  onOpenPrivacy: () => void;
 }
 
-export function Footer({ profile, isAdmin, onOpenEditor, onOpenFeedback }: FooterProps) {
-  const instagramHandle = profile.instagram.replace(/^@/, '').trim();
-  const isDefaultInstagram =
-    !instagramHandle || instagramHandle.toLowerCase() === 'seu.instagram';
-  const instagramUrl = isDefaultInstagram
-    ? undefined
-    : `https://instagram.com/${encodeURIComponent(instagramHandle)}`;
+export function Footer({ profile, onOpenPrivacy }: FooterProps) {
+  const { lang } = useLanguage();
+  const copy = SITE_TRANSLATIONS[lang];
+  const { nav, demoCredit, footer, homeLabel } = copy;
+  const clinician = profile;
+  const instagramHandle = clinician.instagram.replace(/^@/, '').trim();
+  const instagramUrl = instagramHandle
+    ? `https://instagram.com/${encodeURIComponent(instagramHandle)}`
+    : undefined;
 
   return (
     <footer className="relative bg-[#080605] border-t border-[#D4B07A]/16 pt-14 pb-10 overflow-hidden">
@@ -57,29 +58,32 @@ export function Footer({ profile, isAdmin, onOpenEditor, onOpenFeedback }: Foote
                 />
               </svg>
               <p className="font-editorial text-2xl text-[#F5EFE8] font-medium">
-                {profile.nome}
+                {clinician.name}
               </p>
             </div>
             <p className="mt-1.5 text-sm text-[#D4B07A] tabular-nums">
-              Psicóloga Clínica · {profile.crp}
+              {clinician.title} · {clinician.licenseNumber}
             </p>
             <p className="mt-4 text-xs text-[#8B7F73] max-w-sm leading-relaxed">
-              Atendimento psicológico pautado pela ética profissional, acolhimento singular e sigilo
-              absoluto.
+              {footer.description}
             </p>
           </StaggerItem>
 
           {/* Navigation */}
           <StaggerItem className="md:col-span-3">
-            <p className="text-xs tracking-[0.12em] text-[#D4B07A] mb-4">Navegação</p>
+            <p className="text-xs tracking-[0.12em] text-[#D4B07A] mb-4">{footer.navTitle}</p>
             <ul className="space-y-2.5 text-sm text-[#B5A89B]">
-              {[
-                { href: '#inicio', label: 'Início' },
-                { href: '#sinais', label: 'Sinais de sobrecarga' },
-                { href: '#atendimento', label: 'Atendimento' },
-                { href: '#sobre', label: 'Sobre a profissional' },
-                { href: '#agendamento', label: 'Agendamento' },
-              ].map((link) => (
+              <li>
+                <motion.a
+                  href="#home"
+                  whileHover={{ x: 4 }}
+                  transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+                  className="inline-block hover:text-[#F5EFE8] transition-colors"
+                >
+                  {homeLabel}
+                </motion.a>
+              </li>
+              {nav.map((link) => (
                 <li key={link.href}>
                   <motion.a
                     href={link.href}
@@ -96,22 +100,30 @@ export function Footer({ profile, isAdmin, onOpenEditor, onOpenFeedback }: Foote
 
           {/* Contact */}
           <StaggerItem className="md:col-span-4">
-            <p className="text-xs tracking-[0.12em] text-[#D4B07A] mb-4">Contato</p>
+            <p className="text-xs tracking-[0.12em] text-[#D4B07A] mb-4">{footer.contactTitle}</p>
             <ul className="space-y-3 text-sm text-[#C2B6A8]">
               <li>
                 <motion.a
-                  href={WHATSAPP_BASE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={`mailto:${clinician.displayEmail}`}
                   whileHover={{ x: 4 }}
-                  className="inline-flex items-center gap-2.5 hover:text-[#F5EFE8] transition-colors tabular-nums"
+                  className="inline-flex items-center gap-2.5 hover:text-[#F5EFE8] transition-colors"
                 >
-                  <MessageCircle className="w-4 h-4 text-[#D4B07A] shrink-0" />
-                  <span>WhatsApp: {WHATSAPP_DISPLAY}</span>
+                  <Mail className="w-4 h-4 text-[#D4B07A] shrink-0" />
+                  <span>{clinician.displayEmail}</span>
                 </motion.a>
               </li>
               <li>
-                {instagramUrl ? (
+                <motion.a
+                  href={`tel:${clinician.phone.replace(/\D/g, '')}`}
+                  whileHover={{ x: 4 }}
+                  className="inline-flex items-center gap-2.5 hover:text-[#F5EFE8] transition-colors tabular-nums"
+                >
+                  <Phone className="w-4 h-4 text-[#D4B07A] shrink-0" />
+                  <span>{clinician.phone}</span>
+                </motion.a>
+              </li>
+              {instagramUrl && (
+                <li>
                   <motion.a
                     href={instagramUrl}
                     target="_blank"
@@ -120,48 +132,43 @@ export function Footer({ profile, isAdmin, onOpenEditor, onOpenFeedback }: Foote
                     className="inline-flex items-center gap-2.5 hover:text-[#F5EFE8] transition-colors"
                   >
                     <Instagram className="w-4 h-4 text-[#D4B07A] shrink-0" />
-                    <span>Instagram: {profile.instagram}</span>
+                    <span>{clinician.instagram}</span>
                   </motion.a>
-                ) : (
-                  <div className="inline-flex items-center gap-2.5 text-[#9E8F82]">
-                    <Instagram className="w-4 h-4 text-[#D4B07A] shrink-0" />
-                    <span>Instagram: {profile.instagram}</span>
-                  </div>
-                )}
+                </li>
+              )}
+              <li className="inline-flex items-start gap-2.5 text-[#B5A89B] leading-relaxed">
+                <MapPin className="w-4 h-4 text-[#D4B07A] shrink-0 mt-0.5" />
+                <span>{clinician.officeAddress}</span>
+              </li>
+              <li className="inline-flex items-center gap-2.5 text-[#9E8F82]">
+                <Clock className="w-4 h-4 text-[#D4B07A] shrink-0" />
+                <span>{clinician.hours}</span>
               </li>
             </ul>
           </StaggerItem>
         </StaggerGroup>
 
         <div className="pt-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#786D62]">
-          <p>
-            © {new Date().getFullYear()} {profile.nome} · Todos os direitos reservados.
-          </p>
-          <div className="flex items-center gap-5">
-            <motion.button
-              type="button"
-              onClick={onOpenFeedback}
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              className="inline-flex items-center gap-1.5 text-[#9E8F82] hover:text-[#D4B07A] transition-colors cursor-pointer"
-            >
-              <MessageSquareHeart className="w-3.5 h-3.5 text-[#D4B07A]" />
-              <span>Área de Feedback</span>
-            </motion.button>
-
-            {isAdmin && (
-              <motion.button
-                type="button"
-                onClick={onOpenEditor}
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-                className="inline-flex items-center gap-1.5 text-[#D4B07A] hover:text-[#F5EFE8] transition-colors cursor-pointer"
-              >
-                <Lock className="w-3 h-3" />
-                <span>Painel Admin (Conectado)</span>
-              </motion.button>
-            )}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <p>
+              © {new Date().getFullYear()} {clinician.name} · {footer.rights}
+            </p>
+            <span aria-hidden="true" className="hidden sm:inline text-[#D4B07A]/30">
+              •
+            </span>
+            <p className="text-[#9E8F82]/85">{demoCredit}</p>
           </div>
+
+          <motion.button
+            type="button"
+            onClick={onOpenPrivacy}
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
+            className="inline-flex items-center gap-1.5 text-[#9E8F82] hover:text-[#D4B07A] transition-colors cursor-pointer"
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-[#D4B07A]" />
+            <span>{footer.privacyBtn}</span>
+          </motion.button>
         </div>
       </div>
     </footer>

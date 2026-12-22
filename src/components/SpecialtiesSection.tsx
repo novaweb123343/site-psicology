@@ -9,55 +9,17 @@ import {
   Laptop,
   RotateCw,
 } from 'lucide-react';
+import { SITE_TRANSLATIONS, SiteTranslation } from '../config/translations';
+import { useLanguage } from '../context/LanguageContext';
 import { ScrollFormText, StaggerGroup, StaggerItem } from './Reveal';
 
-const SPECIALTIES = [
-  {
-    id: 'psicologia',
-    title: 'Psicologia',
-    icon: Brain,
-    tagline: 'Escuta & Autoconhecimento',
-    summary:
-      'Acompanhamento clínico individual para elaborar conflitos internos, fortalecer limites e construir autonomia emocional.',
-    highlights: ['Sessões de 50 min', 'Abordagem singular'],
-  },
-  {
-    id: 'psicopedagogia',
-    title: 'Psicopedagogia',
-    icon: BookOpenCheck,
-    tagline: 'Cognição & Aprendizagem',
-    summary:
-      'Compreensão dos processos de aprendizagem, atenção, bloqueios cognitivos e organização da rotina de estudos e trabalho.',
-    highlights: ['Foco & memória', 'Estratégias práticas'],
-  },
-  {
-    id: 'neuropsicologia',
-    title: 'Neuropsicologia',
-    icon: BrainCircuit,
-    tagline: 'Cérebro & Emoções',
-    summary:
-      'Avaliação do perfil cognitivo, funções executivas, atenção e direcionamento terapêutico integrado com rigor clínico.',
-    highlights: ['Funções executivas', 'Mapeamento clínico'],
-  },
-  {
-    id: 'saude-integrativa',
-    title: 'Saúde Emocional',
-    icon: HeartPulse,
-    tagline: 'Equilíbrio & Alívio',
-    summary:
-      'Cuidado especializado para ansiedade, esgotamento profissional, alterações do sono e sobrecarga emocional diária.',
-    highlights: ['Manejo do estresse', 'Regulação emocional'],
-  },
-  {
-    id: 'atendimento-online',
-    title: 'Atendimento Online',
-    icon: Laptop,
-    tagline: 'Brasil & Exterior',
-    summary:
-      'Sessões por videochamada criptografada de onde você estiver, mantendo pontualidade, acolhimento e sigilo absoluto.',
-    highlights: ['Videochamada privada', 'Horários flexíveis'],
-  },
-];
+const ICON_MAP = {
+  brain: Brain,
+  circuit: BrainCircuit,
+  heart: HeartPulse,
+  book: BookOpenCheck,
+  laptop: Laptop,
+} as const;
 
 const AMBIENT_SPARKS = [
   { left: '8%', top: '28%', size: 4, duration: 5.2 },
@@ -67,16 +29,29 @@ const AMBIENT_SPARKS = [
   { left: '92%', top: '72%', size: 4, duration: 5.4 },
 ];
 
+type SpecialtyItem = SiteTranslation['specialties']['items'][number];
+
 interface SpecialtyCardProps {
-  item: (typeof SPECIALTIES)[number];
+  item: SpecialtyItem;
   index: number;
   isPinned: boolean;
   onTogglePin: () => void;
+  flipHint: string;
+  flipAria: (title: string) => string;
+  cta: string;
 }
 
-function SpecialtyCard({ item, index, isPinned, onTogglePin }: SpecialtyCardProps) {
+function SpecialtyCard({
+  item,
+  index,
+  isPinned,
+  onTogglePin,
+  flipHint,
+  flipAria,
+  cta,
+}: SpecialtyCardProps) {
   const [isHovered, setIsHovered] = useState(false);
-  const Icon = item.icon;
+  const Icon = ICON_MAP[item.icon];
   const isFlipped = isHovered || isPinned;
 
   const handlePointerEnter = (e: PointerEvent<HTMLDivElement>) => {
@@ -96,7 +71,7 @@ function SpecialtyCard({ item, index, isPinned, onTogglePin }: SpecialtyCardProp
       role="button"
       tabIndex={0}
       aria-pressed={isFlipped}
-      aria-label={`${item.title} — passe o mouse ou clique para girar 180 graus`}
+      aria-label={flipAria(item.title)}
       data-cursor="card"
       data-flipped={isFlipped ? 'true' : 'false'}
       onPointerEnter={handlePointerEnter}
@@ -111,7 +86,7 @@ function SpecialtyCard({ item, index, isPinned, onTogglePin }: SpecialtyCardProp
       style={{ perspective: '1300px' }}
       className="relative h-[285px] w-full cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4B07A] rounded-[20px]"
     >
-      {/* FRONT FACE (0 deg -> +180 deg left-to-right flip) */}
+      {/* FRONT FACE */}
       <div
         style={{
           transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
@@ -126,14 +101,12 @@ function SpecialtyCard({ item, index, isPinned, onTogglePin }: SpecialtyCardProp
         }}
         className="absolute inset-0 rounded-[20px] p-6 flex flex-col items-center justify-center text-center bg-[#120D0B] border border-[#D4B07A]/30 shadow-[0_16px_38px_-16px_rgba(0,0,0,0.85)] overflow-hidden"
       >
-        {/* Ambient Top Gold Sheen */}
         <div
           aria-hidden="true"
           style={{ animationDelay: `${index * 0.7}s` }}
           className="gpu-sheen pointer-events-none absolute top-0 left-0 h-[1.5px] w-1/2 bg-gradient-to-r from-transparent via-[#F3E2C7]/85 to-transparent"
         />
 
-        {/* Rotating Circular Halo behind Floating Icon */}
         <div className="relative mb-4 flex items-center justify-center">
           <div
             aria-hidden="true"
@@ -159,11 +132,11 @@ function SpecialtyCard({ item, index, isPinned, onTogglePin }: SpecialtyCardProp
           <span className="gpu-spin-fast inline-flex">
             <RotateCw className="w-3 h-3 text-[#D4B07A]" />
           </span>
-          <span>Passe o mouse · 180°</span>
+          <span>{flipHint}</span>
         </span>
       </div>
 
-      {/* BACK FACE (-180 deg -> 0 deg revealed on left-to-right flip) */}
+      {/* BACK FACE */}
       <div
         style={{
           transform: isFlipped ? 'rotateY(0deg)' : 'rotateY(-180deg)',
@@ -209,11 +182,11 @@ function SpecialtyCard({ item, index, isPinned, onTogglePin }: SpecialtyCardProp
         </div>
 
         <a
-          href="#agendamento"
+          href="#consultation"
           onClick={(e) => e.stopPropagation()}
           className="relative z-10 mt-2 inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-medium champagne-btn whitespace-nowrap"
         >
-          <span>Agendar sessão</span>
+          <span>{cta}</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </a>
 
@@ -226,8 +199,59 @@ function SpecialtyCard({ item, index, isPinned, onTogglePin }: SpecialtyCardProp
   );
 }
 
-export function SpecialtiesSection() {
+const ROTATING_ICONS: ReadonlyArray<SpecialtyItem['icon']> = [
+  'brain',
+  'heart',
+  'circuit',
+  'book',
+  'laptop',
+];
+
+interface SpecialtiesSectionProps {
+  customSpecialties?: string[];
+  clinicianName?: string;
+}
+
+export function SpecialtiesSection({
+  customSpecialties,
+  clinicianName,
+}: SpecialtiesSectionProps = {}) {
+  const { lang } = useLanguage();
+  const specialtiesCopy = SITE_TRANSLATIONS[lang].specialties;
   const [pinnedId, setPinnedId] = useState<string | null>(null);
+
+  const hasCustom = Array.isArray(customSpecialties) && customSpecialties.length > 0;
+  const items: ReadonlyArray<SpecialtyItem> = hasCustom
+    ? customSpecialties.map((label, idx) => ({
+        id: `custom-${idx}`,
+        title: label,
+        icon: ROTATING_ICONS[idx % ROTATING_ICONS.length],
+        tagline: lang === 'en' ? 'Area of Care' : 'Área de Atuação',
+        summary:
+          lang === 'en'
+            ? `Individualized psychological support focused on ${label.toLowerCase()}, conducted with ethics, empathy, and confidentiality.`
+            : `Acompanhamento psicológico individualizado com foco em ${label.toLowerCase()}, conduzido com ética, escuta acolhedora e sigilo.`,
+        highlights:
+          lang === 'en'
+            ? ['Confidential space', 'Individual pace']
+            : ['Sigilo profissional', 'No seu ritmo'],
+      }))
+    : specialtiesCopy.items;
+
+  const gridColsClass =
+    hasCustom && items.length <= 2
+      ? 'grid-cols-1 sm:grid-cols-2 max-w-2xl mx-auto'
+      : hasCustom && items.length === 3
+        ? 'grid-cols-1 sm:grid-cols-3 max-w-4xl mx-auto'
+        : hasCustom && items.length === 4
+          ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+          : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-5';
+
+  const headline = hasCustom
+    ? lang === 'en'
+      ? `Specialized care offered by ${clinicianName || 'this specialist'}`
+      : `Especialidades e áreas de atendimento de ${clinicianName || 'atendimento'}`
+    : specialtiesCopy.headline;
 
   return (
     <section className="relative bg-[#0E0B09] py-16 md:py-22 overflow-x-clip">
@@ -254,13 +278,13 @@ export function SpecialtiesSection() {
           <StaggerGroup stagger={0.07} delayChildren={0.03}>
             <StaggerItem>
               <p className="text-xs tracking-[0.14em] text-[#D4B07A] mb-2">
-                Frentes de Cuidado
+                {specialtiesCopy.eyebrow}
               </p>
             </StaggerItem>
           </StaggerGroup>
           <ScrollFormText
             as="h2"
-            text="Especialidades integradas para o seu bem-estar"
+            text={headline}
             className="font-editorial text-[#F7F1EA] font-medium leading-tight"
             style={{ fontSize: 'clamp(1.75rem, 3vw, 2.5rem)' }}
           />
@@ -269,15 +293,18 @@ export function SpecialtiesSection() {
         <StaggerGroup
           stagger={0.08}
           delayChildren={0.08}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
+          className={`grid ${gridColsClass} gap-4`}
         >
-          {SPECIALTIES.map((item, idx) => (
+          {items.map((item, idx) => (
             <StaggerItem key={item.id} y={24} className="h-full">
               <SpecialtyCard
                 item={item}
                 index={idx}
                 isPinned={pinnedId === item.id}
                 onTogglePin={() => setPinnedId((prev) => (prev === item.id ? null : item.id))}
+                flipHint={specialtiesCopy.flipHint}
+                flipAria={specialtiesCopy.flipAria}
+                cta={specialtiesCopy.cta}
               />
             </StaggerItem>
           ))}

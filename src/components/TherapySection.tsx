@@ -12,121 +12,26 @@ import {
   Video,
   Waves,
 } from 'lucide-react';
+import { ComponentType } from 'react';
+import { SITE_TRANSLATIONS } from '../config/translations';
+import { useLanguage } from '../context/LanguageContext';
 import { Reveal, ScrollFormText, StaggerGroup, StaggerItem } from './Reveal';
 
-const DIFFERENTIALS = [
-  {
-    title: 'Escuta acolhedora e sem julgamentos.',
-    detail:
-      'Um espaço livre de pressões externas, onde suas emoções e pensamentos são recebidos com empatia e respeito.',
-  },
-  {
-    title: 'Atendimento individualizado.',
-    detail:
-      'Cada processo terapêutico é conduzido conforme suas demandas, ritmo e objetivos singulares.',
-  },
-  {
-    title: 'Respeito à história e ao momento de cada pessoa.',
-    detail:
-      'Olhar atento à sua trajetória de vida, sem fórmulas prontas ou soluções apressadas.',
-  },
-  {
-    title: 'Ambiente seguro e profissional.',
-    detail:
-      'Sigilo absoluto e rigor ético em todas as etapas, tanto nos atendimentos presenciais quanto online.',
-  },
-  {
-    title: 'Acompanhamento psicológico contínuo.',
-    detail:
-      'Continuidade clínica estruturada para sustentar mudanças duradouras e autonomia emocional.',
-  },
-];
+const MODALITY_ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
+  video: Video,
+  pin: MapPin,
+  hands: HeartHandshake,
+  sparkles: Sparkles,
+};
 
-const SESSION_MODALITIES = [
-  {
-    id: 'online',
-    icon: Video,
-    title: 'Atendimento Online',
-    badge: 'Brasil e Exterior',
-    description:
-      'Videochamada privada com criptografia e sigilo ético no conforto da sua rotina.',
-  },
-  {
-    id: 'presencial',
-    icon: MapPin,
-    title: 'Consultório Presencial',
-    badge: 'Ambiente Reservado',
-    description:
-      'Espaço acolhedor com isolamento acústico e recepção discreta para sua tranquilidade.',
-  },
-  {
-    id: 'individual',
-    icon: HeartHandshake,
-    title: 'Psicoterapia Individual',
-    badge: 'Sessões de 50 min',
-    description:
-      'Acompanhamento semanal focado na sua história, autonomia emocional e clareza interna.',
-  },
-  {
-    id: 'acolhimento',
-    icon: Sparkles,
-    title: 'Plantão & Avaliação Inicial',
-    badge: 'Primeiro Passo',
-    description:
-      'Escuta estruturada para compreender suas demandas atuais e definir o melhor caminho clínico.',
-  },
-];
-
-const CLINICAL_APPROACHES = [
-  {
-    number: '01',
-    icon: Layers,
-    tag: 'Profundidade',
-    title: 'Psicanálise Clínica',
-    description:
-      'Escuta atenta ao inconsciente, à repetição de padrões afetivos, sonhos e conflitos profundos para ressignificar sua trajetória.',
-  },
-  {
-    number: '02',
-    icon: BrainCircuit,
-    tag: 'Evidências',
-    title: 'Terapia Cognitivo-Comportamental',
-    description:
-      'Ferramentas práticas para identificar pensamentos acelerados, reestruturar crenças limitantes e transformar hábitos emocionais.',
-  },
-  {
-    number: '03',
-    icon: Compass,
-    tag: 'Direcionamento',
-    title: 'Psicoterapia Breve & Focal',
-    description:
-      'Apoio clínico objetivo para atravessar momentos de transição, lutos, decisões importantes ou crises pontuais com segurança.',
-  },
-  {
-    number: '04',
-    icon: Waves,
-    tag: 'Equilíbrio',
-    title: 'Regulação Emocional & Ansiedade',
-    description:
-      'Manejo especializado de estresse crônico, crises de angústia, esgotamento profissional (burnout) e sobrecarga mental.',
-  },
-  {
-    number: '05',
-    icon: Users,
-    tag: 'Relações',
-    title: 'Vínculos, Limites & Casais',
-    description:
-      'Desenvolvimento de comunicação assertiva, limites saudáveis e compreensão dos padrões que se repetem nos relacionamentos.',
-  },
-  {
-    number: '06',
-    icon: ShieldCheck,
-    tag: 'Autonomia',
-    title: 'Autoestima & Autoconhecimento',
-    description:
-      'Fortalecimento da identidade pessoal, redução da autocobrança excessiva e construção de escolhas alinhadas ao que você sente.',
-  },
-];
+const METHOD_ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
+  circuit: BrainCircuit,
+  layers: Layers,
+  waves: Waves,
+  compass: Compass,
+  users: Users,
+  shield: ShieldCheck,
+};
 
 const FLOATING_MOTES = [
   { left: '14%', top: '24%', size: 4, delay: 0 },
@@ -231,6 +136,8 @@ function TiltCard3D({ children, className = '', intensity = 14 }: TiltCard3DProp
 }
 
 export function TherapySection() {
+  const { lang } = useLanguage();
+  const approachCopy = SITE_TRANSLATIONS[lang].approach;
   const cardRef = useRef<HTMLDivElement>(null);
   const rectRef = useRef<DOMRect | null>(null);
   const rafRef = useRef<number>(0);
@@ -274,7 +181,7 @@ export function TherapySection() {
   };
 
   return (
-    <section id="atendimento" className="relative bg-[#0B0908] py-24 md:py-32 overflow-x-clip">
+    <section id="approach" className="relative bg-[#0B0908] py-24 md:py-32 overflow-x-clip">
       <div className="max-w-6xl mx-auto px-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
           {/* Left Column: Staggered Narrative & 5 Differentials */}
@@ -282,14 +189,14 @@ export function TherapySection() {
             <StaggerGroup stagger={0.09} delayChildren={0.04}>
               <StaggerItem>
                 <p className="text-xs tracking-[0.14em] text-[#D4B07A] mb-4">
-                  Atendimento Psicológico
+                  {approachCopy.eyebrow}
                 </p>
               </StaggerItem>
             </StaggerGroup>
 
             <ScrollFormText
               as="h2"
-              text="Um espaço para você se reencontrar."
+              text={approachCopy.headline}
               className="font-editorial text-[#F7F1EA] font-medium leading-[1.1] mb-6"
               style={{
                 fontSize: 'clamp(2.1rem, 3.6vw, 3.2rem)',
@@ -299,7 +206,7 @@ export function TherapySection() {
 
             <ScrollFormText
               as="p"
-              text="Mais do que aliviar sintomas imediatos, a psicoterapia é um encontro regular com a própria clareza. Seja no consultório presencial ou no formato online, cada sessão é planejada para oferecer profundidade, presença e acolhimento genuíno."
+              text={approachCopy.subtitle}
               className="text-[15px] md:text-base leading-relaxed text-[#C2B6A8] mb-10 max-w-xl"
             />
 
@@ -308,8 +215,8 @@ export function TherapySection() {
               delayChildren={0.14}
               className="space-y-0 divide-y divide-[#D4B07A]/14 border-t border-b border-[#D4B07A]/14"
             >
-              {DIFFERENTIALS.map((item, idx) => (
-                <StaggerItem key={item.title} y={18}>
+              {approachCopy.differentials.map((item, idx) => (
+                <StaggerItem key={idx} y={18}>
                   <motion.div
                     data-cursor="card"
                     whileHover={{ x: 8 }}
@@ -459,10 +366,10 @@ export function TherapySection() {
                     className="relative z-10 flex items-center justify-between border-b border-[#D4B07A]/18 pb-3.5"
                   >
                     <span className="text-xs tracking-[0.12em] text-[#D4B07A]">
-                      Modalidades de Atendimento
+                      {approachCopy.cardHeaderLeft}
                     </span>
                     <span className="text-xs text-[#C2B6A8]">
-                      Online · Presencial · 50 min
+                      {approachCopy.cardHeaderRight}
                     </span>
                   </div>
 
@@ -546,7 +453,7 @@ export function TherapySection() {
                       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                       className="font-editorial text-xl sm:text-2xl text-[#F5EFE8] leading-snug"
                     >
-                      De onde você estiver, com a mesma qualidade e sigilo.
+                      {approachCopy.cardHeadline}
                     </motion.p>
                   </div>
 
@@ -557,8 +464,8 @@ export function TherapySection() {
                       delayChildren={0.12}
                       className="pt-4 border-t border-[#D4B07A]/18 grid grid-cols-1 sm:grid-cols-2 gap-3 text-left"
                     >
-                      {SESSION_MODALITIES.map((mod) => {
-                        const Icon = mod.icon;
+                      {approachCopy.modalities.map((mod) => {
+                        const Icon = MODALITY_ICON_MAP[mod.icon] || Sparkles;
                         return (
                           <StaggerItem key={mod.id} y={14}>
                             <TiltCard3D
@@ -596,13 +503,13 @@ export function TherapySection() {
               <StaggerGroup stagger={0.08} delayChildren={0.04}>
                 <StaggerItem>
                   <p className="text-xs tracking-[0.14em] text-[#D4B07A] mb-3">
-                    Abordagens & Áreas de Atuação
+                    {approachCopy.methodsEyebrow}
                   </p>
                 </StaggerItem>
               </StaggerGroup>
               <ScrollFormText
                 as="h3"
-                text="Diferentes caminhos clínicos para compreender e cuidar do que você sente."
+                text={approachCopy.methodsHeadline}
                 className="font-editorial text-[#F7F1EA] font-medium leading-[1.12]"
                 style={{
                   fontSize: 'clamp(1.85rem, 3.2vw, 2.75rem)',
@@ -612,7 +519,7 @@ export function TherapySection() {
             </div>
             <ScrollFormText
               as="p"
-              text="Da escuta psicanalítica às estratégias cognitivas e de regulação emocional, cada sessão respeita a singularidade do seu momento."
+              text={approachCopy.methodsSubtitle}
               className="text-sm text-[#9E8F82] max-w-sm leading-relaxed"
             />
           </div>
@@ -622,8 +529,8 @@ export function TherapySection() {
             delayChildren={0.08}
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
           >
-            {CLINICAL_APPROACHES.map((approach, idx) => {
-              const Icon = approach.icon;
+            {approachCopy.methods.map((approach, idx) => {
+              const Icon = METHOD_ICON_MAP[approach.icon] || BrainCircuit;
               return (
                 <StaggerItem key={approach.number} y={24} className="h-full">
                   <TiltCard3D
@@ -655,8 +562,8 @@ export function TherapySection() {
                     </div>
 
                     <div className="mt-6 pt-4 border-t border-[#D4B07A]/12 flex items-center justify-between text-xs text-[#9E8F82]">
-                      <span>Online & Presencial</span>
-                      <span className="text-[#D4B07A]">50 min</span>
+                      <span>{approachCopy.methodsFooterLeft}</span>
+                      <span className="text-[#D4B07A]">{approachCopy.methodsFooterRight}</span>
                     </div>
                   </TiltCard3D>
                 </StaggerItem>

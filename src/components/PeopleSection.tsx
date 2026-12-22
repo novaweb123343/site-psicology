@@ -1,36 +1,19 @@
+import { ComponentType } from 'react';
 import { motion } from 'motion/react';
-import { MessageSquareHeart } from 'lucide-react';
+import { ShieldCheck, Sparkles, Video } from 'lucide-react';
+import { SITE_TRANSLATIONS } from '../config/translations';
+import { useLanguage } from '../context/LanguageContext';
 import { ScrollFormText, StaggerGroup, StaggerItem } from './Reveal';
 
-interface PeopleSectionProps {
-  onOpenFeedback: () => void;
-}
+const PILLAR_ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
+  shield: ShieldCheck,
+  sparkles: Sparkles,
+  video: Video,
+};
 
-const HUMAN_STORIES = [
-  {
-    image: '/src/assets/images/people_calm_reflection_1796041029174.jpg',
-    alt: 'Mulher em momento de serenidade e clareza junto à janela iluminada',
-    title: 'Alívio da sobrecarga e reencontro com a calma',
-    description:
-      'Para quem sente a mente acelerada o tempo todo e deseja recuperar fôlego, descanso emocional e presença no dia a dia.',
-  },
-  {
-    image: '/src/assets/images/people_man_serene_portrait_1796041029997.jpg',
-    alt: 'Homem em expressão tranquila e reflexiva com iluminação suave',
-    title: 'Limites claros e decisões com segurança',
-    description:
-      'Para quem busca compreender padrões emocionais, fortalecer a autoestima e construir relacionamentos mais equilibrados.',
-  },
-  {
-    image: '/src/assets/images/people_therapy_conversation_1796041030213.jpg',
-    alt: 'Conversa acolhedora de psicoterapia em consultório reservado e confortável',
-    title: 'Escuta clínica ética, humana e contínua',
-    description:
-      'Um vínculo terapêutico sólido para atravessar fases difíceis, lutos, transições profissionais ou angústias silenciosas.',
-  },
-];
-
-export function PeopleSection({ onOpenFeedback }: PeopleSectionProps) {
+export function PeopleSection() {
+  const { lang } = useLanguage();
+  const peopleCopy = SITE_TRANSLATIONS[lang].people;
 
   return (
     <section className="relative bg-[#0E0B09] py-20 md:py-28">
@@ -42,13 +25,13 @@ export function PeopleSection({ onOpenFeedback }: PeopleSectionProps) {
             <StaggerGroup stagger={0.09} delayChildren={0.04}>
               <StaggerItem>
                 <p className="text-xs tracking-[0.14em] text-[#D4B07A] mb-3">
-                  Vivências e Cuidado Humano
+                  {peopleCopy.eyebrow}
                 </p>
               </StaggerItem>
             </StaggerGroup>
             <ScrollFormText
               as="h2"
-              text="Para cada fase da sua história, um acolhimento à altura do que você sente."
+              text={peopleCopy.headline}
               className="font-editorial text-[#F7F1EA] font-medium leading-[1.12]"
               style={{
                 fontSize: 'clamp(1.95rem, 3.4vw, 2.95rem)',
@@ -58,7 +41,7 @@ export function PeopleSection({ onOpenFeedback }: PeopleSectionProps) {
           </div>
           <ScrollFormText
             as="p"
-            text="O processo terapêutico respeita o ritmo individual de cada pessoa, sem pressa e sem julgamentos."
+            text={peopleCopy.subtitle}
             className="text-sm text-[#9E8F82] max-w-sm leading-relaxed"
           />
         </div>
@@ -68,8 +51,8 @@ export function PeopleSection({ onOpenFeedback }: PeopleSectionProps) {
           delayChildren={0.1}
           className="grid grid-cols-1 md:grid-cols-3 gap-7"
         >
-          {HUMAN_STORIES.map((story, idx) => (
-            <StaggerItem key={story.title} y={28} className="h-full">
+          {peopleCopy.stories.map((story, idx) => (
+            <StaggerItem key={idx} y={28} className="h-full">
               <motion.article
                 data-cursor="card"
                 whileHover={{ y: -8 }}
@@ -116,21 +99,38 @@ export function PeopleSection({ onOpenFeedback }: PeopleSectionProps) {
           ))}
         </StaggerGroup>
 
-        {/* Discreet & Interactive Client Feedback Area */}
-        <div className="mt-12 flex justify-center">
-          <motion.button
-            type="button"
-            onClick={onOpenFeedback}
-            whileHover={{ scale: 1.04, y: -3 }}
-            whileTap={{ scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 22 }}
-            className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#140F0D] border border-[#D4B07A]/30 hover:border-[#E8D2B0]/70 shadow-[0_10px_28px_-10px_rgba(212,176,122,0.22)] hover:shadow-[0_14px_34px_-10px_rgba(232,210,176,0.38)] text-xs sm:text-sm text-[#E6DDD3] hover:text-[#FFF1DC] transition-all cursor-pointer"
-          >
-            <span className="inline-flex gpu-breath">
-              <MessageSquareHeart className="w-4 h-4 text-[#D4B07A]" />
-            </span>
-            <span>Deixar um feedback sobre o atendimento</span>
-          </motion.button>
+        {/* Private Practice Commitments */}
+        <div className="mt-14 pt-12 border-t border-[#D4B07A]/14">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-7">
+            <div>
+              <p className="text-xs tracking-[0.14em] text-[#D4B07A]">
+                {peopleCopy.pillarsEyebrow}
+              </p>
+              <h3 className="mt-1.5 font-editorial text-2xl sm:text-[26px] text-[#F5EFE8] font-medium">
+                {peopleCopy.pillarsHeadline}
+              </h3>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {peopleCopy.pillars.map((pillar, idx) => {
+              const Icon = PILLAR_ICON_MAP[pillar.icon] || ShieldCheck;
+              return (
+                <div
+                  key={idx}
+                  className="rounded-[18px] bg-[#140F0D]/90 border border-[#D4B07A]/16 p-5 flex flex-col gap-3"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-[#0B0908] border border-[#D4B07A]/30 flex items-center justify-center text-[#D4B07A]">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <h4 className="font-editorial text-xl text-[#F5EFE8] font-medium">
+                    {pillar.title}
+                  </h4>
+                  <p className="text-sm text-[#B5A89B] leading-relaxed">{pillar.text}</p>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

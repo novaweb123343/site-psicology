@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 function hash3(x: number, y: number, z: number): number {
   const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123;
@@ -43,7 +44,7 @@ function fbm3(x: number, y: number, z: number): number {
   let freq = 1.0;
   for (let i = 0; i < 3; i++) {
     value += amp * (smoothNoise3(x * freq, y * freq, z * freq) * 2 - 1);
-    freq *= 2.05;
+    freq *= 2.03;
     amp *= 0.5;
   }
   return value;
@@ -54,56 +55,48 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-function createMicroBumpTexture(): THREE.CanvasTexture {
-  const size = 128;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const imgData = ctx.createImageData(size, size);
-    const data = imgData.data;
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const n =
-          smoothNoise3(x * 0.14, y * 0.14, 1.7) * 0.65 +
-          smoothNoise3(x * 0.38, y * 0.38, 4.2) * 0.35;
-        const v = Math.floor(Math.max(0, Math.min(255, n * 255)));
-        const idx = (y * size + x) * 4;
-        data[idx] = v;
-        data[idx + 1] = v;
-        data[idx + 2] = v;
-        data[idx + 3] = 255;
-      }
-    }
-    ctx.putImageData(imgData, 0, 0);
+/**
+ * Builds a watertight, pole-free, uniformly tessellated unit sphere from a welded BoxGeometry.
+ * Eliminates the classic SphereGeometry pole-pinching tears during organic displacement.
+ */
+function createSeamlessUnitSphere(segments: number): THREE.BufferGeometry {
+  const raw = new THREE.BoxGeometry(2, 2, 2, segments, segments, segments);
+  raw.deleteAttribute('normal');
+  raw.deleteAttribute('uv');
+  const geo = mergeVertices(raw, 1e-4);
+  raw.dispose();
+
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const len = Math.sqrt(x * x + y * y + z * z) || 1;
+    pos.setXYZ(i, x / len, y / len, z / len);
   }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(4, 4);
-  return tex;
+  return geo;
 }
 
-export function createParticleGlowTexture(): THREE.CanvasTexture {
+export function createParticleGlowTexture(kind: 'spark' | 'bokeh' = 'spark'): THREE.CanvasTexture {
   const size = 64;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    const grad = ctx.createRadialGradient(
-      size / 2,
-      size / 2,
-      0,
-      size / 2,
-      size / 2,
-      size / 2
-    );
-    grad.addColorStop(0, 'rgba(255, 248, 232, 1)');
-    grad.addColorStop(0.28, 'rgba(236, 208, 162, 0.85)');
-    grad.addColorStop(0.62, 'rgba(196, 152, 92, 0.22)');
-    grad.addColorStop(1, 'rgba(196, 152, 92, 0)');
+    const half = size / 2;
+    const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+    if (kind === 'bokeh') {
+      grad.addColorStop(0, 'rgba(255, 244, 224, 0.92)');
+      grad.addColorStop(0.24, 'rgba(232, 206, 162, 0.55)');
+      grad.addColorStop(0.55, 'rgba(186, 146, 88, 0.16)');
+      grad.addColorStop(1, 'rgba(186, 146, 88, 0)');
+    } else {
+      grad.addColorStop(0, 'rgba(255, 252, 242, 1)');
+      grad.addColorStop(0.18, 'rgba(250, 232, 198, 0.9)');
+      grad.addColorStop(0.45, 'rgba(218, 178, 118, 0.34)');
+      grad.addColorStop(1, 'rgba(196, 152, 92, 0)');
+    }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
   }
@@ -112,67 +105,139 @@ export function createParticleGlowTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/**
+ * Shared liquid obsidian-glass & radiant ivory-champagne Fresnel shader (NaN-safe).
+ * Deep dark obsidian sulci contrast sharply against glossy, luminous ivory-gold ridges.
+ */
+function createSculptedGoldBrainMaterial(options: {
+  baseDark: [number, number, number];
+  crownMid: [number, number, number];
+  rimGold: [number, number, number];
+  emissiveGold: [number, number, number];
+  rimPower: number;
+  emissiveStrength: number;
+  metalness: number;
+  roughness: number;
+  cacheKey: string;
+}): THREE.MeshPhysicalMaterial {
+  const mat = new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
+    metalness: options.metalness,
+    roughness: options.roughness,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.08,
+    envMapIntensity: 1.65,
+  });
+
+  const baseVec = `vec3(${options.baseDark.map((v) => v.toFixed(4)).join(', ')})`;
+  const midVec = `vec3(${options.crownMid.map((v) => v.toFixed(4)).join(', ')})`;
+  const rimVec = `vec3(${options.rimGold.map((v) => v.toFixed(4)).join(', ')})`;
+  const emiVec = `vec3(${options.emissiveGold.map((v) => v.toFixed(4)).join(', ')})`;
+  const rimPow = options.rimPower.toFixed(3);
+  const emiStr = options.emissiveStrength.toFixed(3);
+
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `
+      #include <emissivemap_fragment>
+      vec3 vDirB = normalize(vViewPosition);
+      vec3 nDirB = normalize(normal);
+      float ndotvB = clamp(abs(dot(nDirB, vDirB)), 0.0, 1.0);
+      float oneMinus = max(1.0 - ndotvB, 0.0001);
+      float broadRimB = pow(oneMinus, ${rimPow});
+      float sharpRimB = pow(oneMinus, 2.75);
+      float coreGlossB = pow(ndotvB, 5.2);
+      float aoB = clamp(diffuseColor.r, 0.0, 1.0);
+      float aoMaskB = smoothstep(0.08, 0.90, aoB);
+      float crestMaskB = smoothstep(0.42, 0.98, aoB);
+
+      vec3 sulcusDark = ${baseVec};
+      vec3 gyrusBronze = ${midVec};
+      vec3 champagneEdge = ${rimVec};
+      vec3 ivoryHot = vec3(1.00, 0.97, 0.90);
+
+      vec3 surfaceCol = mix(sulcusDark, gyrusBronze, aoMaskB * 0.65);
+      surfaceCol = mix(surfaceCol, champagneEdge, smoothstep(0.22, 0.88, broadRimB) * (0.28 + aoMaskB * 0.72));
+      surfaceCol = mix(surfaceCol, ivoryHot, smoothstep(0.42, 0.95, sharpRimB) * (0.35 + aoMaskB * 0.65));
+      diffuseColor.rgb = surfaceCol;
+
+      // Blazing glossy ivory-champagne rim & ridge edge illumination over jet-black sulci
+      totalEmissiveRadiance += ${emiVec} * broadRimB * (0.16 + aoMaskB * 0.92) * ${emiStr};
+      totalEmissiveRadiance += ivoryHot * sharpRimB * (0.28 + aoMaskB * 1.35) * ${emiStr};
+      totalEmissiveRadiance += champagneEdge * crestMaskB * coreGlossB * 0.24 * ${emiStr};
+      `
+    );
+  };
+  mat.customProgramCacheKey = () => options.cacheKey;
+
+  return mat;
+}
+
 function buildHemisphereGeometry(side: -1 | 1): THREE.BufferGeometry {
-  const geo = new THREE.SphereGeometry(1, 120, 90);
+  const geo = createSeamlessUnitSphere(34);
   const pos = geo.attributes.position;
   const count = pos.count;
 
-  const colors = new Float32Array(count * 3);
-  const deepColor = new THREE.Color('#040201');
-  const midColor = new THREE.Color('#342211');
-  const crownColor = new THREE.Color('#E0BC84');
-  const tempColor = new THREE.Color();
-
   const macroPos = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
 
+  // Pass 1: C∞ smooth anatomical shaping (zero hard medial kink, zero pole pinching)
   for (let i = 0; i < count; i++) {
     const ux = pos.getX(i);
     const uy = pos.getY(i);
     const uz = pos.getZ(i);
 
-    let x = ux * 0.56;
-    let y = uy * 0.82;
-    let z = uz * 1.18;
+    const lat = side * ux; // -1 medial wall, +1 lateral outer wall
+    const k = 0.28;
+    const softLat = 0.5 * (lat + Math.sqrt(lat * lat + k * k)) - 0.5 * k;
+    const softMed = 0.5 * (lat - Math.sqrt(lat * lat + k * k)) + 0.5 * k;
 
-    const isMedial = side * ux < 0;
-    if (isMedial) {
-      x *= 0.14;
-    }
+    // Medial face stays cleanly near the longitudinal fissure (~0.025+) without EVER crossing x=0
+    let x = side * (0.088 + softLat * 0.66 + softMed * 0.032);
+    let y = uy * 0.66;
+    let z = uz * 1.06;
 
-    const frontal = smoothstep(0.12, 1.0, uz);
-    x *= 1 - frontal * 0.23;
-    if (uy < 0 && uz > 0.08) {
-      y += 0.18 * frontal * Math.abs(uy);
-    }
-
-    const occipital = smoothstep(-0.22, -1.0, uz);
-    x *= 1 - occipital * 0.25;
+    // Narrow gently at the frontal pole (+Z) and lift underside (orbital floor)
+    const frontal = smoothstep(0.08, 1.0, uz);
+    x *= 1 - frontal * 0.2;
+    y -= frontal * 0.035 * (1 - uy);
     if (uy < 0) {
-      y += 0.30 * occipital * Math.abs(uy);
+      y += 0.17 * frontal * Math.abs(uy);
     }
 
-    const tempZoneZ = Math.exp(-Math.pow((uz - 0.05) / 0.4, 2));
-    const tempZoneY = smoothstep(0.08, -0.55, uy);
-    const lateralFactor = smoothstep(0.0, 0.72, side * ux);
-    const temporalBulge = tempZoneZ * tempZoneY * lateralFactor;
-    x += side * temporalBulge * 0.17;
-    y -= temporalBulge * 0.13;
+    // Taper occipital pole (-Z) and tuck underside neatly over the cerebellum
+    const occipital = smoothstep(-0.18, -1.0, uz);
+    x *= 1 - occipital * 0.24;
+    if (uy < 0) {
+      y += 0.31 * occipital * Math.abs(uy);
+    }
 
-    const sylvianLine = uy - (0.04 - uz * 0.28);
-    const sylvianMask =
-      Math.exp(-Math.pow(sylvianLine / 0.078, 2)) *
-      smoothstep(-0.35, 0.45, uz) *
-      smoothstep(0.42, 0.9, side * ux);
-    x -= side * sylvianMask * 0.085;
-    y -= sylvianMask * 0.032;
+    // Gentle cranial dome arch
+    y += (1 - uz * uz * 0.9) * 0.055;
 
-    const centralMask =
-      Math.exp(-Math.pow((uz - 0.06 + uy * 0.18) / 0.075, 2)) *
-      smoothstep(0.25, 0.85, uy);
-    y -= centralMask * 0.035;
+    // Rounded lateral temporal lobe bulge
+    const tempZ = Math.exp(-Math.pow((uz - 0.04) / 0.38, 2));
+    const tempY = smoothstep(0.08, -0.52, uy);
+    const latMask = smoothstep(0.05, 0.75, lat);
+    const temporal = tempZ * tempY * latMask;
+    x += side * temporal * 0.15;
+    y -= temporal * 0.095;
 
-    y += (1 - uz * uz) * 0.07;
-    x += side * 0.042;
+    // Subtle Sylvian fissure (lateral sulcus) groove
+    const sylvianLine = uy - (0.02 - uz * 0.26);
+    const sylvian =
+      Math.exp(-Math.pow(sylvianLine / 0.08, 2)) *
+      smoothstep(-0.28, 0.45, uz) *
+      smoothstep(0.38, 0.92, lat);
+    x -= side * sylvian * 0.068;
+    y -= sylvian * 0.02;
+
+    // Subtle central sulcus groove across upper crown
+    const central =
+      Math.exp(-Math.pow((uz - 0.04 + uy * 0.18) / 0.08, 2)) *
+      smoothstep(0.28, 0.88, uy);
+    y -= central * 0.026;
 
     macroPos[i * 3] = x;
     macroPos[i * 3 + 1] = y;
@@ -183,6 +248,7 @@ function buildHemisphereGeometry(side: -1 | 1): THREE.BufferGeometry {
   geo.computeVertexNormals();
   const normals = geo.attributes.normal;
 
+  // Pass 2: Smooth domain-warped tubular gyri crowns & narrow continuous sulci valleys
   for (let i = 0; i < count; i++) {
     const x = macroPos[i * 3];
     const y = macroPos[i * 3 + 1];
@@ -192,51 +258,55 @@ function buildHemisphereGeometry(side: -1 | 1): THREE.BufferGeometry {
     const ny = normals.getY(i);
     const nz = normals.getZ(i);
 
-    const sx = x * 2.4 + side * 0.37;
-    const sy = y * 2.4;
-    const sz = z * 2.4;
+    const sx = x * 2.3 + side * 0.41;
+    const sy = y * 2.3;
+    const sz = z * 2.3;
 
-    const wx = fbm3(sx + 1.3, sy + 2.7, sz + 0.9);
-    const wy = fbm3(sx + 5.1, sy + 1.4, sz + 3.8);
-    const wz = fbm3(sx + 2.9, sy + 6.2, sz + 2.1);
+    const wx = fbm3(sx + 1.2, sy + 2.5, sz + 0.8);
+    const wy = fbm3(sx + 4.9, sy + 1.3, sz + 3.4);
+    const wz = fbm3(sx + 2.6, sy + 5.7, sz + 1.9);
 
-    const p1x = (x + wx * 0.17) * 8.8;
-    const p1y = (y + wy * 0.17) * 8.8;
-    const p1z = (z + wz * 0.17) * 8.8;
+    const p1x = (x + wx * 0.14) * 9.5;
+    const p1y = (y + wy * 0.14) * 9.5;
+    const p1z = (z + wz * 0.14) * 9.5;
 
     const gyroid1 =
       Math.sin(p1x) * Math.cos(p1y) +
       Math.sin(p1y) * Math.cos(p1z) +
       Math.sin(p1z) * Math.cos(p1x);
 
-    const p2x = (x - wx * 0.11) * 14.5;
-    const p2y = (y - wy * 0.11) * 14.5;
-    const p2z = (z - wz * 0.11) * 14.5;
+    const p2x = (x - wx * 0.08) * 15.2;
+    const p2y = (y - wy * 0.08) * 15.2;
+    const p2z = (z - wz * 0.08) * 15.2;
 
     const gyroid2 =
       Math.sin(p2x) * Math.cos(p2y) +
       Math.sin(p2y) * Math.cos(p2z) +
       Math.sin(p2z) * Math.cos(p2x);
 
-    const ridge1 = Math.pow(smoothstep(0.02, 0.85, Math.abs(gyroid1) / 1.12), 0.72);
-    const ridge2 = Math.pow(smoothstep(0.04, 0.88, Math.abs(gyroid2) / 1.2), 0.8);
-    const fold = ridge1 * 0.82 + ridge2 * 0.18;
+    // Smooth plump rounded ridges (gyri) separated by dark crisp creases (sulci)
+    const ridge1 = smoothstep(0.02, 0.72, Math.abs(gyroid1) / 1.35);
+    const ridge2 = smoothstep(0.04, 0.78, Math.abs(gyroid2) / 1.42);
+    const fold = ridge1 * 0.8 + ridge2 * 0.2;
 
-    const distFromMidline = Math.abs(x);
-    const foldStrength = 0.35 + 0.65 * smoothstep(0.03, 0.2, distFromMidline);
+    // Fade displacement gently inside the longitudinal fissure so hemispheres never collide
+    const fissureFade = smoothstep(0.06, 0.22, Math.abs(x));
+    const foldStrength = 0.24 + 0.76 * fissureFade;
 
-    const disp = (fold - 0.5) * 0.068 * foldStrength;
-    pos.setXYZ(i, x + nx * disp, y + ny * disp, z + nz * disp);
+    const disp = (fold - 0.5) * 0.066 * foldStrength;
+    let fx = x + nx * disp;
+    // Guarantee strict non-overlapping separation across the longitudinal fissure
+    fx = side === 1 ? Math.max(0.022, fx) : Math.min(-0.022, fx);
+    pos.setXYZ(i, fx, y + ny * disp, z + nz * disp);
 
-    const shade = Math.max(0, Math.min(1, Math.pow(fold, 1.55) * foldStrength + (1 - foldStrength) * 0.25));
-    if (shade < 0.42) {
-      tempColor.lerpColors(deepColor, midColor, shade / 0.42);
-    } else {
-      tempColor.lerpColors(midColor, crownColor, (shade - 0.42) / 0.58);
-    }
-    colors[i * 3] = tempColor.r;
-    colors[i * 3 + 1] = tempColor.g;
-    colors[i * 3 + 2] = tempColor.b;
+    // Linear ambient occlusion stored in vertex color (0.04 deep sulcus -> 1.0 ridge crown)
+    const ao = Math.max(
+      0.04,
+      Math.min(1, Math.pow(Math.max(fold, 0.0001), 1.45) * foldStrength + (1 - foldStrength) * 0.24)
+    );
+    colors[i * 3] = ao;
+    colors[i * 3 + 1] = ao;
+    colors[i * 3 + 2] = ao;
   }
 
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -245,39 +315,42 @@ function buildHemisphereGeometry(side: -1 | 1): THREE.BufferGeometry {
 }
 
 function buildCerebellumGeometry(side: -1 | 1): THREE.BufferGeometry {
-  const geo = new THREE.SphereGeometry(0.37, 64, 48);
+  const geo = createSeamlessUnitSphere(20);
   const pos = geo.attributes.position;
   const count = pos.count;
   const colors = new Float32Array(count * 3);
 
-  const deepColor = new THREE.Color('#040201');
-  const crownColor = new THREE.Color('#D4B07A');
-  const tempColor = new THREE.Color();
-
   for (let i = 0; i < count; i++) {
-    let x = pos.getX(i) * 1.08;
-    let y = pos.getY(i) * 0.74;
-    let z = pos.getZ(i) * 0.92;
+    const ux = pos.getX(i);
+    const uy = pos.getY(i);
+    const uz = pos.getZ(i);
 
-    if (side * x < 0) {
-      x *= 0.48;
-    }
+    const lat = side * ux;
+    const k = 0.25;
+    const softLat = 0.5 * (lat + Math.sqrt(lat * lat + k * k)) - 0.5 * k;
+    const softMed = 0.5 * (lat - Math.sqrt(lat * lat + k * k)) + 0.5 * k;
 
-    const warp = fbm3(x * 4, y * 4, z * 4) * 0.1;
-    const folia = Math.pow(Math.abs(Math.sin((y + warp) * 42.0)), 0.6);
-    const len = Math.sqrt(x * x + y * y + z * z) || 1;
+    let x = side * (0.048 + softLat * 0.36 + softMed * 0.025);
+    let y = uy * 0.24;
+    let z = uz * 0.3;
+
+    // Classic fine horizontal cerebellar folia ridges
+    const warp = fbm3(x * 3.5, y * 3.5, z * 3.5) * 0.06;
+    const foliaWave = Math.abs(Math.sin((uy + warp) * 18.0));
+    const folia = smoothstep(0.08, 0.72, foliaWave);
     const disp = (folia - 0.5) * 0.018;
 
-    x += (x / len) * disp + side * 0.24;
-    y += (y / len) * disp - 0.51;
-    z += (z / len) * disp - 0.54;
+    x += ux * disp + side * 0.01;
+    x = side === 1 ? Math.max(0.016, x) : Math.min(-0.016, x);
+    y += uy * disp - 0.39;
+    z += uz * disp - 0.44;
 
     pos.setXYZ(i, x, y, z);
 
-    tempColor.lerpColors(deepColor, crownColor, 0.12 + folia * 0.88);
-    colors[i * 3] = tempColor.r;
-    colors[i * 3 + 1] = tempColor.g;
-    colors[i * 3 + 2] = tempColor.b;
+    const ao = 0.12 + folia * 0.88;
+    colors[i * 3] = ao;
+    colors[i * 3 + 1] = ao;
+    colors[i * 3 + 2] = ao;
   }
 
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -290,34 +363,29 @@ function buildBrainstemGeometry(): THREE.BufferGeometry {
   const steps = 28;
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
-    const y = -1.16 + t * 0.72;
-    const pons = Math.exp(-Math.pow((t - 0.62) / 0.2, 2)) * 0.085;
-    const radius = 0.11 + t * 0.055 + pons;
+    const y = -0.8 + t * 0.52;
+    const pons = Math.exp(-Math.pow((t - 0.68) / 0.22, 2)) * 0.06;
+    const radius = 0.08 + t * 0.04 + pons;
     pts.push(new THREE.Vector2(radius, y));
   }
 
-  const geo = new THREE.LatheGeometry(pts, 40);
+  const geo = new THREE.LatheGeometry(pts, 36);
   const pos = geo.attributes.position;
   const count = pos.count;
   const colors = new Float32Array(count * 3);
 
-  const baseColor = new THREE.Color('#2E2014');
-  const ponsColor = new THREE.Color('#D4B07A');
-  const tempColor = new THREE.Color();
-
   for (let i = 0; i < count; i++) {
-    const x = pos.getX(i) * 0.92;
+    const x = pos.getX(i) * 0.88;
     const y = pos.getY(i);
-    const t = (y + 1.16) / 0.72;
-    const zOffset = -0.34 + t * 0.22;
-    const z = pos.getZ(i) * 1.05 + zOffset;
+    const t = Math.max(0, Math.min(1, (y + 0.8) / 0.52));
+    const zOffset = -0.26 + t * 0.14;
+    const z = pos.getZ(i) * 1.02 + zOffset;
     pos.setXYZ(i, x, y, z);
 
-    const highlight = smoothstep(0.15, 0.85, t);
-    tempColor.lerpColors(baseColor, ponsColor, highlight * 0.75);
-    colors[i * 3] = tempColor.r;
-    colors[i * 3 + 1] = tempColor.g;
-    colors[i * 3 + 2] = tempColor.b;
+    const ao = 0.22 + Math.sin(t * Math.PI) * 0.65;
+    colors[i * 3] = ao;
+    colors[i * 3 + 1] = ao;
+    colors[i * 3 + 2] = ao;
   }
 
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -327,21 +395,20 @@ function buildBrainstemGeometry(): THREE.BufferGeometry {
 
 function buildCorpusCallosumGeometry(): THREE.BufferGeometry {
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, -0.02, 0.45),
-    new THREE.Vector3(0, 0.22, 0.22),
-    new THREE.Vector3(0, 0.24, -0.14),
-    new THREE.Vector3(0, 0.04, -0.44),
+    new THREE.Vector3(0, -0.02, 0.42),
+    new THREE.Vector3(0, 0.2, 0.18),
+    new THREE.Vector3(0, 0.22, -0.14),
+    new THREE.Vector3(0, 0.02, -0.4),
   ]);
-  const geo = new THREE.TubeGeometry(curve, 32, 0.09, 16, false);
+  const geo = new THREE.TubeGeometry(curve, 28, 0.075, 16, false);
   const pos = geo.attributes.position;
   const count = pos.count;
   const colors = new Float32Array(count * 3);
-  const col = new THREE.Color('#9F7B4C');
   for (let i = 0; i < count; i++) {
-    pos.setX(i, pos.getX(i) * 1.45);
-    colors[i * 3] = col.r;
-    colors[i * 3 + 1] = col.g;
-    colors[i * 3 + 2] = col.b;
+    pos.setX(i, pos.getX(i) * 1.25);
+    colors[i * 3] = 0.28;
+    colors[i * 3 + 1] = 0.28;
+    colors[i * 3 + 2] = 0.28;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
@@ -349,8 +416,8 @@ function buildCorpusCallosumGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * Generates delicate ethereal neural filaments swirling around the brain silhouette
- * inspired by luminous holographic synaptic photography.
+ * Generates sweeping, organic calligraphic champagne-gold neural filaments
+ * swirling wide around the brain silhouette with smooth fade-in / fade-out tips.
  */
 export function createSynapticFilaments(): {
   group: THREE.Group;
@@ -358,69 +425,99 @@ export function createSynapticFilaments(): {
 } {
   const group = new THREE.Group();
   const geometries: THREE.BufferGeometry[] = [];
-  const lineMat = new THREE.LineBasicMaterial({
-    color: new THREE.Color('#E8CFA8'),
+
+  const primaryMat = new THREE.LineBasicMaterial({
+    vertexColors: true,
     transparent: true,
-    opacity: 0.2,
+    opacity: 0.52,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
 
   const secondaryMat = new THREE.LineBasicMaterial({
-    color: new THREE.Color('#C49A5C'),
+    vertexColors: true,
     transparent: true,
-    opacity: 0.14,
+    opacity: 0.3,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
 
   const primaryCoords: number[] = [];
+  const primaryColors: number[] = [];
   const secondaryCoords: number[] = [];
+  const secondaryColors: number[] = [];
 
-  const strandCount = 52;
-  const steps = 22;
-  const curveSteps = 32;
-  const pts: THREE.Vector3[] = Array.from({ length: steps + 1 }, () => new THREE.Vector3());
+  const brightCol = new THREE.Color('#F3E0BC');
+  const warmCol = new THREE.Color('#C79B5E');
+
+  const strandCount = 30;
+  const controlSteps = 22;
+  const curveSamples = 56;
+  const pts: THREE.Vector3[] = Array.from({ length: controlSteps + 1 }, () => new THREE.Vector3());
 
   for (let s = 0; s < strandCount; s++) {
-    const seed = s * 2.17 + 0.37;
-    const baseTheta = (s / strandCount) * Math.PI * 2 + Math.sin(seed) * 0.4;
-    const basePhi = 0.35 + ((s * 0.6180339) % 1) * 2.4;
-    const isOuterWisp = s % 5 === 0;
+    const seed = s * 1.93 + 0.42;
+    const isOuter = s % 3 === 0;
+    const baseTheta = (s / strandCount) * Math.PI * 2 + Math.sin(seed * 1.7) * 0.4;
+    const basePhi = 0.25 + ((s * 0.6180339) % 1) * 2.5;
+    const arcSpan = isOuter ? 2.4 + (s % 4) * 0.45 : 1.75 + (s % 3) * 0.35;
+    const baseRadius = isOuter ? 1.24 + (s % 3) * 0.19 : 1.02 + (s % 3) * 0.08;
+    const twistFreq = 2.0 + (s % 3) * 0.7;
+    const swellAmp = isOuter ? 0.34 : 0.22;
 
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const curl = Math.sin(t * Math.PI * 3.5 + seed) * (isOuterWisp ? 0.24 : 0.14);
-      const theta = baseTheta + t * (0.65 + (s % 4) * 0.35) + curl;
-      const phi = basePhi + Math.cos(t * Math.PI * 2.5 + seed) * 0.24;
-      const baseR = isOuterWisp ? 1.14 + (s % 3) * 0.12 : 0.92 + (s % 4) * 0.06;
-      const r = baseR + Math.sin(t * Math.PI) * (isOuterWisp ? 0.2 : 0.12);
+    for (let i = 0; i <= controlSteps; i++) {
+      const t = i / controlSteps;
+      const harmonic = Math.sin(t * Math.PI * twistFreq + seed) * swellAmp;
+      const crossWave = Math.cos(t * Math.PI * (twistFreq * 0.8 + 0.6) + seed * 1.4) * (swellAmp * 0.9);
+      const theta = baseTheta + t * arcSpan + harmonic * 0.85;
+      const phi = basePhi + crossWave * 0.82 + Math.sin(t * Math.PI * 1.4 + seed) * 0.24;
+      const r =
+        baseRadius +
+        Math.sin(t * Math.PI) * (isOuter ? 0.28 : 0.16) +
+        Math.sin(t * Math.PI * 3.0 + seed) * 0.1;
 
       pts[i].set(
-        r * Math.sin(phi) * Math.cos(theta) * 0.82,
-        r * Math.cos(phi) * 0.84 - 0.04,
-        r * Math.sin(phi) * Math.sin(theta) * 1.18
+        r * Math.sin(phi) * Math.cos(theta) * (isOuter ? 1.16 : 0.94),
+        r * Math.cos(phi) * (isOuter ? 0.95 : 0.82) + 0.02,
+        r * Math.sin(phi) * Math.sin(theta) * (isOuter ? 1.22 : 1.08)
       );
     }
 
     const curve = new THREE.CatmullRomCurve3(pts);
-    const sampled = curve.getPoints(curveSteps);
-    const target = s % 2 === 0 ? primaryCoords : secondaryCoords;
+    const sampled = curve.getPoints(curveSamples);
+    const targetPos = s % 2 === 0 ? primaryCoords : secondaryCoords;
+    const targetCol = s % 2 === 0 ? primaryColors : secondaryColors;
+    const baseCol = s % 2 === 0 ? brightCol : warmCol;
 
     for (let i = 0; i < sampled.length - 1; i++) {
+      const t0 = i / (sampled.length - 1);
+      const t1 = (i + 1) / (sampled.length - 1);
+      const fade0 = Math.pow(Math.sin(t0 * Math.PI), 1.35);
+      const fade1 = Math.pow(Math.sin(t1 * Math.PI), 1.35);
+
       const a = sampled[i];
       const b = sampled[i + 1];
-      target.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      targetPos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      targetCol.push(
+        baseCol.r * fade0,
+        baseCol.g * fade0,
+        baseCol.b * fade0,
+        baseCol.r * fade1,
+        baseCol.g * fade1,
+        baseCol.b * fade1
+      );
     }
   }
 
   const primaryGeo = new THREE.BufferGeometry();
   primaryGeo.setAttribute('position', new THREE.Float32BufferAttribute(primaryCoords, 3));
+  primaryGeo.setAttribute('color', new THREE.Float32BufferAttribute(primaryColors, 3));
   geometries.push(primaryGeo);
-  group.add(new THREE.LineSegments(primaryGeo, lineMat));
+  group.add(new THREE.LineSegments(primaryGeo, primaryMat));
 
   const secondaryGeo = new THREE.BufferGeometry();
   secondaryGeo.setAttribute('position', new THREE.Float32BufferAttribute(secondaryCoords, 3));
+  secondaryGeo.setAttribute('color', new THREE.Float32BufferAttribute(secondaryColors, 3));
   geometries.push(secondaryGeo);
   group.add(new THREE.LineSegments(secondaryGeo, secondaryMat));
 
@@ -428,7 +525,7 @@ export function createSynapticFilaments(): {
     group,
     dispose: () => {
       geometries.forEach((g) => g.dispose());
-      lineMat.dispose();
+      primaryMat.dispose();
       secondaryMat.dispose();
     },
   };
@@ -441,41 +538,30 @@ export interface ProceduralBrainResult {
 
 export function createProceduralBrain(): ProceduralBrainResult {
   const group = new THREE.Group();
-  const bumpMap = createMicroBumpTexture();
 
-  const cortexMaterial = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    metalness: 0.56,
-    roughness: 0.34,
-    bumpMap,
-    bumpScale: 0.008,
-    envMapIntensity: 0.85,
+  const cortexMaterial = createSculptedGoldBrainMaterial({
+    baseDark: [0.012, 0.009, 0.007],
+    crownMid: [0.21, 0.16, 0.115],
+    rimGold: [0.97, 0.89, 0.74],
+    emissiveGold: [0.96, 0.86, 0.68],
+    rimPower: 1.38,
+    emissiveStrength: 1.15,
+    metalness: 0.78,
+    roughness: 0.16,
+    cacheKey: 'procedural-cortex-liquid-obsidian-v7',
   });
 
-  // High-contrast obsidian sulci crevices + warm champagne-gold cortical gyri & Fresnel rim
-  cortexMaterial.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <emissivemap_fragment>',
-      `
-      #include <emissivemap_fragment>
-      float ndotvC = clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
-      float rimC = pow(1.0 - ndotvC, 2.35);
-      float ridgeLuma = clamp(dot(diffuseColor.rgb, vec3(0.35, 0.45, 0.2)), 0.0, 1.0);
-      float ridgeMask = smoothstep(0.14, 0.58, ridgeLuma);
-      diffuseColor.rgb = mix(vec3(0.018, 0.013, 0.009), diffuseColor.rgb * vec3(1.08, 0.92, 0.72), ridgeMask);
-      totalEmissiveRadiance += vec3(0.84, 0.66, 0.36) * (rimC * (0.42 + ridgeMask * 0.75) + ridgeMask * 0.09);
-      `
-    );
-  };
-  cortexMaterial.customProgramCacheKey = () => 'procedural-cortex-fresnel-v4';
-
-  const deepTissueMaterial = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    metalness: 0.48,
-    roughness: 0.46,
-    bumpMap,
-    bumpScale: 0.006,
-    envMapIntensity: 0.9,
+  // Unified obsidian-glass & ivory-champagne palette for cerebellum, brainstem & corpus callosum
+  const deepTissueMaterial = createSculptedGoldBrainMaterial({
+    baseDark: [0.01, 0.008, 0.006],
+    crownMid: [0.17, 0.13, 0.095],
+    rimGold: [0.93, 0.84, 0.68],
+    emissiveGold: [0.9, 0.78, 0.6],
+    rimPower: 1.52,
+    emissiveStrength: 0.98,
+    metalness: 0.72,
+    roughness: 0.2,
+    cacheKey: 'procedural-deep-liquid-obsidian-v7',
   });
 
   const leftGeo = buildHemisphereGeometry(-1);
@@ -504,7 +590,7 @@ export function createProceduralBrain(): ProceduralBrainResult {
 
   const pivot = new THREE.Group();
   pivot.add(group);
-  pivot.scale.setScalar(0.98);
+  pivot.scale.setScalar(1.0);
 
   return {
     group: pivot,
@@ -517,7 +603,6 @@ export function createProceduralBrain(): ProceduralBrainResult {
       corpusGeo.dispose();
       cortexMaterial.dispose();
       deepTissueMaterial.dispose();
-      bumpMap.dispose();
     },
   };
 }

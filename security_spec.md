@@ -1,21 +1,22 @@
-# Security Specification & Payload Audit
+# Security Specification & TDD Plan
 
-## Data Invariants
-1. Only a Google-authenticated user with verified email `omendasuavida123@gmail.com` (`request.auth.token.email_verified == true && request.auth.token.email == 'omendasuavida123@gmail.com'`) can create or update `/site_config/profile`.
-2. Public visitors may read `/site_config/profile` (`get` only; `list` is disabled to prevent collection scraping).
-3. Every write must pass `isValidClinicProfile(incoming())` checking exact required/allowed keys, string types, length bounds, `updatedByUid == request.auth.uid`, and `updatedAt == request.time`.
-4. All other Firestore paths and collections are denied by default (`match /{document=**} { allow read, write: if false; }`).
+## 1. Data Invariants
+1. **Admin Authority**: Only verified Google accounts matching `omendasuavida123@gmail.com` (`email_verified == true`) or holding a trusted `/admins/{uid}` document can modify `/clinics/{clinicId}` or read/list/update/delete `/appointments/{appointmentId}`.
+2. **Public Profile Boundary**: `/clinics/default` contains only public professional copy and safe image URLs (`https://...` or relative `/assets/...` / `/src/assets/...`). Visitors cannot list or mutate clinics.
+3. **PII Isolation**: `/appointments/{appointmentId}` stores visitor contact details (`fullName`, `email`, `phone`). Only verified admins can execute `get` or `list`. Public visitors may only `create` a strictly validated document starting with `status == 'new'` and server timestamps.
+4. **No Self-Assigned Roles**: Client SDKs can never create, update, or delete `/admins/{userId}`.
+5. **Secret Isolation**: Private third-party API keys (`WEB3FORMS_ACCESS_KEY`, `HCAPTCHA_SECRET_KEY`) reside exclusively in server-side `process.env` inside `server.ts` and are never exposed to the browser bundle or API responses.
 
-## Dirty Dozen Attack Payloads (Expected: PERMISSION_DENIED)
-1. Unauthenticated write to `/site_config/profile`.
-2. Authenticated write from a different verified Gmail account (e.g., `attacker@gmail.com`).
-3. Spoofed admin email with `email_verified: false`.
-4. Shadow field injection (`isAdmin: true` or `role: "superadmin"`).
-5. Missing required field (`nome` omitted).
-6. Oversized `nome` exceeding 120 characters (resource exhaustion).
-7. Oversized `heroPhotoUrl` exceeding 250,000 characters.
-8. Invalid type (`crp: 12345` integer instead of string).
-9. Spoofed `updatedByUid` not matching `request.auth.uid`.
-10. Client-forged `updatedAt` not matching `request.time`.
-11. Write to an unauthorized document ID (`/site_config/other_doc` or invalid ID characters).
-12. `list` query against `/site_config` or delete attempt on `/site_config/profile`.
+## 2. The "Dirty Dozen" Adversarial Payloads (Must All Return `PERMISSION_DENIED`)
+1. Unauthenticated `update` on `/clinics/default` with `{ name: "Hacked" }`.
+2. Signed-in non-admin `update` on `/clinics/default` with `{ bio: "Injected" }`.
+3. Spoofed admin email with `email_verified: false` reading `/appointments`.
+4. Public `list` query on `/appointments` attempting to scrape visitor emails and phones.
+5. Public `create` on `/appointments/bad$id!` (invalid ID poisoning).
+6. Public `create` on `/appointments/req1` with shadow field `{ ..., isAdmin: true }`.
+7. Public `create` on `/appointments/req2` shortcutting state `{ ..., status: "scheduled" }`.
+8. Public `create` on `/appointments/req3` with forged timestamp `{ ..., createdAt: "2020-01-01T00:00:00Z" }`.
+9. Public `create` on `/appointments/req4` with oversized `fullName` (101+ chars).
+10. Public `create` on `/appointments/req5` with invalid `sessionFormat: "Unknown"`.
+11. Admin `update` on `/clinics/default` with `portraitUrl: "javascript:alert(1)"`.
+12. Signed-in user `create` on `/admins/{ownUid}` with `{ email: "attacker@example.com", role: "admin" }`.

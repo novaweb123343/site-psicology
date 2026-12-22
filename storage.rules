@@ -1,0 +1,44 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Deny everything by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isVerifiedAdmin() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'omendasuavida123@gmail.com';
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+
+    // Main landing page portrait (/)
+    match /clinic-media/{fileName} {
+      allow read: if true;
+      allow create, update: if isVerifiedAdmin() &&
+        fileName.matches('^[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)$') &&
+        isValidImageUpload();
+      allow delete: if isVerifiedAdmin();
+    }
+
+    // Per-psychologist isolated photos: psychologists/{slug}/profile.{ext}
+    match /psychologists/{slug}/{fileName} {
+      allow read: if true;
+      allow create, update: if isVerifiedAdmin() &&
+        slug.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$') &&
+        slug.size() >= 2 &&
+        slug.size() <= 80 &&
+        fileName.matches('^profile\\.(jpg|jpeg|png|webp)$') &&
+        isValidImageUpload();
+      allow delete: if isVerifiedAdmin() &&
+        slug.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+    }
+  }
+}

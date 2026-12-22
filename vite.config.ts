@@ -27,30 +27,6 @@ export default defineConfig(() => {
           }
         },
       },
-      {
-        name: 'serve-export-zips-in-dev',
-        apply: 'serve',
-        configureServer(server) {
-          server.middlewares.use((req, res, next) => {
-            const urlPath = (req.url || '').split('?')[0];
-            if (urlPath === '/site-pronto-netlify.zip' || urlPath === '/codigo-fonte-github.zip') {
-              const fileName = urlPath.slice(1);
-              const filePath = path.resolve(__dirname, '.aistudio', 'exports', fileName);
-              if (fs.existsSync(filePath)) {
-                const stat = fs.statSync(filePath);
-                res.writeHead(200, {
-                  'Content-Type': 'application/zip',
-                  'Content-Length': stat.size,
-                  'Content-Disposition': `attachment; filename="${fileName}"`,
-                });
-                fs.createReadStream(filePath).pipe(res);
-                return;
-              }
-            }
-            next();
-          });
-        },
-      },
     ],
     resolve: {
       alias: {
@@ -62,9 +38,6 @@ export default defineConfig(() => {
         output: {
           manualChunks(id: string) {
             if (id.includes('node_modules/three/')) return 'vendor-three';
-            if (id.includes('node_modules/firebase/') || id.includes('node_modules/@firebase/')) {
-              return 'vendor-firebase';
-            }
             if (id.includes('node_modules/motion/') || id.includes('node_modules/framer-motion/')) {
               return 'vendor-motion';
             }

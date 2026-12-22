@@ -2,96 +2,162 @@
   "entities": {
     "ClinicProfile": {
       "title": "ClinicProfile",
-      "description": "Publicly displayed profile and clinical information for the psychologist website, editable exclusively by the verified administrator.",
+      "description": "Public editable profile displayed on the main landing page (/).",
       "type": "object",
       "properties": {
-        "nome": {
+        "siteTitle": { "type": "string", "maxLength": 120 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "licenseNumber": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "cityState": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "officeAddress": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "displayEmail": {
           "type": "string",
-          "description": "Display name of the psychologist.",
-          "minLength": 2,
-          "maxLength": 120
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 150
         },
-        "crp": {
-          "type": "string",
-          "description": "Professional CRP registration number.",
-          "minLength": 2,
-          "maxLength": 40
-        },
-        "formacao": {
-          "type": "string",
-          "description": "Academic degree and institution.",
-          "minLength": 2,
-          "maxLength": 300
-        },
-        "especializacoes": {
-          "type": "string",
-          "description": "Specializations and focus areas.",
-          "minLength": 2,
-          "maxLength": 600
-        },
-        "apresentacao": {
-          "type": "string",
-          "description": "Personal biography and clinical presentation.",
-          "minLength": 2,
-          "maxLength": 1200
-        },
-        "abordagem": {
-          "type": "string",
-          "description": "Therapeutic approach description.",
-          "minLength": 2,
-          "maxLength": 800
-        },
-        "instagram": {
-          "type": "string",
-          "description": "Instagram handle.",
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "heroPhotoUrl": {
-          "type": "string",
-          "description": "URL or compressed data URI for the hero portrait.",
-          "minLength": 0,
-          "maxLength": 250000
-        },
-        "aboutPhotoUrl": {
-          "type": "string",
-          "description": "URL or compressed data URI for the about section portrait.",
-          "minLength": 0,
-          "maxLength": 250000
-        },
-        "updatedByUid": {
-          "type": "string",
-          "description": "UID of the administrator who updated the profile.",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp of last update."
-        }
+        "hours": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "sessionLength": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "instagram": { "type": "string", "maxLength": 80 },
+        "education": { "type": "string", "maxLength": 240 },
+        "specialtiesSummary": { "type": "string", "maxLength": 400 },
+        "bio": { "type": "string", "maxLength": 1200 },
+        "clinicalApproach": { "type": "string", "maxLength": 600 },
+        "heroEyebrow": { "type": "string", "maxLength": 120 },
+        "heroHeadlineStart": { "type": "string", "maxLength": 80 },
+        "heroHeadlineHighlight": { "type": "string", "maxLength": 80 },
+        "heroHeadlineEnd": { "type": "string", "maxLength": 80 },
+        "heroSubtitle": { "type": "string", "maxLength": 500 },
+        "heroPrimaryCta": { "type": "string", "maxLength": 60 },
+        "portraitUrl": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
-        "nome",
-        "crp",
-        "formacao",
-        "especializacoes",
-        "apresentacao",
-        "abordagem",
-        "instagram",
-        "heroPhotoUrl",
-        "aboutPhotoUrl",
-        "updatedByUid",
+        "name",
+        "title",
+        "licenseNumber",
+        "cityState",
+        "officeAddress",
+        "phone",
+        "displayEmail",
+        "hours",
+        "sessionLength",
         "updatedAt"
       ]
+    },
+    "PsychologistDemo": {
+      "title": "PsychologistDemo",
+      "description": "Independent psychologist demo document keyed by unique URL slug under /psychologists/{slug}.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "professionalTitle": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "profilePhoto": { "type": "string", "maxLength": 500 },
+        "biography": { "type": "string", "maxLength": 1500 },
+        "specialties": { "type": "array", "description": "Bounded list of up to 12 specialty strings (<= 80 chars each)." },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 150 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "address": { "type": "string", "maxLength": 200 },
+        "primaryColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "secondaryColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "status": { "type": "string", "enum": ["published", "disabled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "slug",
+        "name",
+        "professionalTitle",
+        "profilePhoto",
+        "biography",
+        "specialties",
+        "email",
+        "phone",
+        "address",
+        "primaryColor",
+        "secondaryColor",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppointmentRequest": {
+      "title": "AppointmentRequest",
+      "description": "Private visitor booking request containing contact PII accessible only to admins.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 150
+        },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "sessionFormat": {
+          "type": "string",
+          "enum": ["Online (Brasil e exterior)", "Presencial"]
+        },
+        "preferredDayTime": {
+          "type": "string",
+          "enum": ["Manhã", "Tarde", "Noite", "Horário flexível"]
+        },
+        "psychologistSlug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "contacted", "scheduled", "archived"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fullName",
+        "email",
+        "phone",
+        "sessionFormat",
+        "preferredDayTime",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Trusted administrator membership marker managed outside client SDKs.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 150 },
+        "role": { "type": "string", "enum": ["admin"] }
+      },
+      "required": ["email", "role"]
     }
   },
   "firestore": {
-    "/site_config/{docId}": {
-      "schema": {
-        "$ref": "#/entities/ClinicProfile"
-      },
-      "description": "Stores the public clinic profile document at /site_config/profile."
+    "/clinics/{clinicId}": {
+      "schema": { "$ref": "#/entities/ClinicProfile" },
+      "description": "Publicly readable main landing page profile document ('default'), writable only by verified admins."
+    },
+    "/psychologists/{slug}": {
+      "schema": { "$ref": "#/entities/PsychologistDemo" },
+      "description": "Independent psychologist demo pages keyed by unique slug. Public get allowed only when status == 'published'; list/create/update/delete strictly verified admin-only."
+    },
+    "/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/AppointmentRequest" },
+      "description": "Private booking requests (PII). Public create with strict schema; read/list/update/delete strictly admin-only."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Server-managed admin allowlist docs. Self-get allowed for signed-in verified users; client writes forbidden."
     }
   }
 }
