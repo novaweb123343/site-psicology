@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, EyeOff, Loader2, ShieldAlert } from 'lucide-react';
 import { DemoTemplate } from '../components/DemoTemplate';
 import { useAuth } from '../context/AuthContext';
+import { getBrainModelUrl } from '../services/clinicProfileService';
 import { getPsychologistBySlug } from '../services/psychologistService';
 import { PsychologistDemo, psychologistToClinicProfile } from '../types/psychologist';
 
@@ -12,6 +13,7 @@ export function DemoPage() {
   const { isAdmin, authReady } = useAuth();
 
   const [demo, setDemo] = useState<PsychologistDemo | null>(null);
+  const [brainModelUrl, setBrainModelUrl] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,9 +25,13 @@ export function DemoPage() {
 
     const fetchDemo = async () => {
       try {
-        const result = await getPsychologistBySlug(slug);
+        const [result, sharedBrainUrl] = await Promise.all([
+          getPsychologistBySlug(slug),
+          getBrainModelUrl(),
+        ]);
         if (!active) return;
         setDemo(result);
+        setBrainModelUrl(sharedBrainUrl);
       } catch {
         if (!active) return;
         setError('Não foi possível carregar esta demonstração agora.');
@@ -134,6 +140,7 @@ export function DemoPage() {
       customSpecialties={demo.specialties}
       primaryColor={demo.primaryColor}
       secondaryColor={demo.secondaryColor}
+      brainModelUrl={brainModelUrl}
       showIntro={false}
       banner={disabledBanner}
       onOpenAdminOverride={() => navigate('/admin')}

@@ -141,9 +141,71 @@ export async function saveBrainModel(buffer: ArrayBuffer): Promise<void> {
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
     });
+    window.dispatchEvent(new CustomEvent('brain-model-updated'));
   } catch {
     // Ignore storage quota or private-browsing errors
   } finally {
     db?.close();
   }
 }
+
+/**
+ * Deletes any locally cached .glb brain model from IndexedDB.
+ */
+export async function clearSavedBrainModel(): Promise<void> {
+  if (typeof indexedDB === 'undefined') return;
+  let db: IDBDatabase | null = null;
+  try {
+    db = await openDb(DB_NAME, true);
+    if (!db.objectStoreNames.contains(STORE_NAME)) return;
+    await new Promise<void>((resolve, reject) => {
+      const tx = db!.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.delete(MODEL_KEY);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
+    window.dispatchEvent(new CustomEvent('brain-model-updated'));
+  } catch {
+    // Ignore IndexedDB errors
+  } finally {
+    db?.close();
+  }
+}
+
+/**
+ * Validates that a user-selected File is a readable .glb or .gltf 3D model.
+ */
+export function validateGlbFile(file: File): { valid: boolean; error?: string } {
+  const lower = file.name.toLowerCase();
+  if (!lower.endsWith('.glb') && !lower.endsWith('.gltf')) {
+    return { valid: false, error: 'Selecione um arquivo .glb ou .gltf válido.' };
+  }
+  if (file.size === 0) {
+    return { valid: false, error: 'O arquivo selecionado está vazio.' };
+  }
+  if (file.size > 50 * 1024 * 1024) {
+    return { valid: false, error: 'O modelo deve ter no máximo 50 MB para carregar rápido.' };
+  }
+  return { valid: true };
+}
+
+/**
+ * Validates the binary glTF magic header for .glb files (allows JSON .gltf files).
+ */
+export function isValidGlbOrGltfBuffer(fileName: string, buffer: ArrayBuffer): boolean {
+  const lower = fileName.toLowerCase();
+  if (lower.endsWith('.glb')) {
+    return isGlbBuffer(buffer);
+  }
+  if (lower.endsWith('.gltf')) {
+    try {
+      const sample = new TextDecoder().decode(new Uint8Array(buffer.slice(0, 64))).trimStart();
+      return sample.startsWith('{');
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+

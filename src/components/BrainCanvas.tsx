@@ -1,5 +1,5 @@
 import { ChangeEvent, useEffect, useRef, useState } from 'react';
-import { Upload } from 'lucide-react';
+import { Loader2, Upload } from 'lucide-react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -18,6 +18,8 @@ interface BrainCanvasProps {
   modelUrl?: string;
   modelBuffer?: ArrayBuffer | null;
   onSelectBrainFile?: (file: File) => void;
+  compact?: boolean;
+  onModelStatusChange?: (status: 'idle' | 'loading' | 'loaded' | 'error') => void;
 }
 
 function createBlackAndGoldMaterial(sourceMat?: THREE.Material | null): THREE.MeshPhysicalMaterial {
@@ -158,7 +160,13 @@ function createTwinklingParticleSystem(
   return { points, geo, mat };
 }
 
-export function BrainCanvas({ modelUrl, modelBuffer, onSelectBrainFile }: BrainCanvasProps) {
+export function BrainCanvas({
+  modelUrl,
+  modelBuffer,
+  onSelectBrainFile,
+  compact = false,
+  onModelStatusChange,
+}: BrainCanvasProps) {
   const { lang } = useLanguage();
   const canvasCopy = SITE_TRANSLATIONS[lang].brainCanvas;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -171,7 +179,13 @@ export function BrainCanvas({ modelUrl, modelBuffer, onSelectBrainFile }: BrainC
 
   const [isInteracting, setIsInteracting] = useState(false);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
+  const [isLoadingModel, setIsLoadingModel] = useState(false);
   const [loadErrorCode, setLoadErrorCode] = useState<'invalid' | 'load' | 'read' | null>(null);
+  const onModelStatusChangeRef = useRef(onModelStatusChange);
+
+  useEffect(() => {
+    onModelStatusChangeRef.current = onModelStatusChange;
+  }, [onModelStatusChange]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -538,9 +552,14 @@ export function BrainCanvas({ modelUrl, modelBuffer, onSelectBrainFile }: BrainC
     };
 
     if (!modelBuffer && !modelUrl) {
+      setIsLoadingModel(false);
+      onModelStatusChangeRef.current?.('idle');
       showProcedural();
       return;
     }
+
+    setIsLoadingModel(true);
+    onModelStatusChangeRef.current?.('loading');
 
     const mountGltf = (gltf: GLTF) => {
       if (cancelled || !subjectRootRef.current) return;
@@ -580,9 +599,12 @@ export function BrainCanvas({ modelUrl, modelBuffer, onSelectBrainFile }: BrainC
       externalMaterialsRef.current = newMats;
       externalModelRef.current = loaded;
       subjectRoot.add(loaded);
+      setIsLoadingModel(false);
+      onModelStatusChangeRef.current?.('loaded');
     };
 
     const loader = new GLTFLoader();
+    loader.setCrossOrigin('anonymous');
     const dracoLoader = new DRACOLoader();
     dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
     loader.setDRACOLoader(dracoLoader);
@@ -596,13 +618,17 @@ export function BrainCanvas({ modelUrl, modelBuffer, onSelectBrainFile }: BrainC
           (gltf) => mountGltf(gltf),
           () => {
             if (!cancelled) {
+              setIsLoadingModel(false);
               setLoadErrorCode('read');
+              onModelStatusChangeRef.current?.('error');
               showProcedural();
             }
           }
         );
       } catch {
+        setIsLoadingModel(false);
         setLoadErrorCode('invalid');
+        onModelStatusChangeRef.current?.('error');
         showProcedural();
       }
     } else if (modelUrl) {
@@ -612,7 +638,9 @@ export function BrainCanvas({ modelUrl, modelBuffer, onSelectBrainFile }: BrainC
         undefined,
         () => {
           if (!cancelled) {
+            setIsLoadingModel(false);
             setLoadErrorCode('load');
+            onModelStatusChangeRef.current?.('error');
             showProcedural();
           }
         }
@@ -636,7 +664,11 @@ export function BrainCanvas({ modelUrl, modelBuffer, onSelectBrainFile }: BrainC
   const hasCustomModel = Boolean(modelBuffer || modelUrl);
 
   return (
-    <div className="group relative w-full h-[360px] sm:h-[420px] md:h-[480px] lg:h-[520px] select-none">
+    <div
+      className={`group relative w-full select-none ${
+        compact ? 'h-[260px] sm:h-[300px]' : 'h-[360px] sm:h-[420px] md:h-[480px] lg:h-[520px]'
+      }`}
+    >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-6 rounded-full opacity-55"
@@ -686,8 +718,15 @@ export function BrainCanvas({ modelUrl, modelBuffer, onSelectBrainFile }: BrainC
         </>
       )}
 
+      {isLoadingModel && !webglUnavailable && (
+        <div className="pointer-events-none absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#140F0D]/85 border border-[#D4B07A]/25 text-[11px] text-[#E8D2B0]">
+          <Loader2 className="w-3 h-3 animate-spin text-[#D4B07A]" />
+          <span>{lang === 'en' ? 'Loading 3D model...' : 'Carregando modelo 3D...'}</span>
+        </div>
+      )}
+
       {loadErrorCode && (
-        <p className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg bg-[#140F0D] border border-amber-400/50 text-xs text-amber-300 whitespace-nowrap">
+        <p className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg bg-[#140F0D] border border-amber-400/50 text-xs text-amber-300 whitespace-nowrap z-20">
           {loadErrorCode === 'invalid'
             ? canvasCopy.invalidFile
             : loadErrorCode === 'load'

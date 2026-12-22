@@ -32,6 +32,7 @@
         "heroSubtitle": { "type": "string", "maxLength": 500 },
         "heroPrimaryCta": { "type": "string", "maxLength": 60 },
         "portraitUrl": { "type": "string", "maxLength": 500 },
+        "brainModelUrl": { "type": "string", "maxLength": 500 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [

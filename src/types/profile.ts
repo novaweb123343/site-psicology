@@ -53,6 +53,7 @@ export interface ClinicProfile {
   heroSubtitle: string;
   heroPrimaryCta: string;
   portraitUrl: string;
+  brainModelUrl?: string;
 }
 
 export interface AppointmentRecord {
@@ -91,6 +92,7 @@ export const FIELD_LIMITS = {
   heroSubtitle: 500,
   heroPrimaryCta: 60,
   portraitUrl: 500,
+  brainModelUrl: 500,
   fullName: 100,
   email: 150,
 } as const;

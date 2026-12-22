@@ -16,6 +16,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { BrainModelManager } from './BrainModelManager';
 import { SITE_TRANSLATIONS } from '../config/translations';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -43,8 +44,6 @@ interface AdminDrawerProps {
   onClose: () => void;
   profile: ClinicProfile;
   onProfileSaved: (next: ClinicProfile) => void;
-  hasCustomBrain: boolean;
-  onSelectBrainFile: (file: File) => void;
   focusPhotoSignal?: number;
 }
 
@@ -68,8 +67,6 @@ export function AdminDrawer({
   onClose,
   profile,
   onProfileSaved,
-  hasCustomBrain,
-  onSelectBrainFile,
   focusPhotoSignal = 0,
 }: AdminDrawerProps) {
   const { user, authReady, isAdmin, authError, signInWithGoogle, signOut } = useAuth();
@@ -221,14 +218,6 @@ export function AdminDrawer({
     setPhotoError(null);
     setShowStorageRuleHint(false);
     setDraft((prev) => ({ ...prev, portraitUrl: DEFAULT_CLINIC_PROFILE.portraitUrl }));
-  };
-
-  const handleBrainUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      onSelectBrainFile(file);
-    }
-    e.target.value = '';
   };
 
   const inputClass =
@@ -865,24 +854,7 @@ export function AdminDrawer({
                     </div>
                   </div>
 
-                  <div className="rounded-2xl bg-[#140F0D] border border-[#D4B07A]/20 p-5 space-y-3">
-                    <h3 className="text-sm font-medium text-[#E8D2B0]">{adminCopy.brainTitle}</h3>
-                    <p className="text-xs text-[#B5A89B] leading-relaxed">
-                      {adminCopy.brainBody}
-                    </p>
-                    <label className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0B0908] border border-[#D4B07A]/35 text-xs text-[#E8D2B0] hover:border-[#E8D2B0] cursor-pointer transition-colors">
-                      <Upload className="w-3.5 h-3.5 text-[#D4B07A]" />
-                      <span>
-                        {hasCustomBrain ? adminCopy.replaceGlb : adminCopy.uploadGlb}
-                      </span>
-                      <input
-                        type="file"
-                        accept=".glb,.gltf"
-                        onChange={handleBrainUpload}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
+                  <BrainModelManager compact />
                 </div>
               )}
             </div>

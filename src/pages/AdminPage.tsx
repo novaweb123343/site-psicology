@@ -22,6 +22,7 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
+import { BrainModelManager } from '../components/BrainModelManager';
 import { PsychologistFormModal } from '../components/PsychologistFormModal';
 import { useAuth } from '../context/AuthContext';
 import { DEFAULT_CLINIC_PROFILE } from '../data/defaultProfile';
@@ -51,7 +52,6 @@ import {
   isSafeUrl,
 } from '../types/profile';
 import { PsychologistDemo, PsychologistInput } from '../types/psychologist';
-import { saveBrainModel } from '../utils/brainStorage';
 
 type AdminTab = 'psychologists' | 'main-profile' | 'appointments' | 'security';
 
@@ -300,19 +300,6 @@ export function AdminPage() {
       }
     } finally {
       setUploadingMainPhoto(false);
-    }
-  };
-
-  const handleBrainUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    try {
-      const buf = await file.arrayBuffer();
-      await saveBrainModel(buf);
-      showToast('Modelo 3D (.glb) salvo neste navegador.');
-    } catch {
-      showToast('Não foi possível ler o arquivo .glb.');
     }
   };
 
@@ -1015,17 +1002,7 @@ export function AdminPage() {
               </p>
             </div>
 
-            <div className="rounded-[22px] bg-[#140F0D] border border-[#D4B07A]/20 p-6 space-y-3">
-              <h2 className="text-sm font-medium text-[#E8D2B0]">Modelo 3D do Cérebro (.glb)</h2>
-              <p className="text-xs text-[#B5A89B] leading-relaxed">
-                O arquivo .glb fica salvo localmente no navegador (IndexedDB) ou dentro de <code>src/assets/models/</code> para carregamento imediato em todas as demonstrações.
-              </p>
-              <label className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0B0908] border border-[#D4B07A]/35 text-xs text-[#E8D2B0] hover:border-[#E8D2B0] cursor-pointer">
-                <Upload className="w-3.5 h-3.5 text-[#D4B07A]" />
-                <span>Enviar arquivo .glb</span>
-                <input type="file" accept=".glb,.gltf" onChange={handleBrainUpload} className="hidden" />
-              </label>
-            </div>
+            <BrainModelManager onNotify={showToast} />
           </div>
         )}
       </main>

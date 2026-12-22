@@ -52,6 +52,10 @@ function mergeRemoteProfile(data: Partial<ClinicProfile> | undefined): ClinicPro
       typeof data.portraitUrl === 'string' && isSafeUrl(data.portraitUrl) && data.portraitUrl
         ? data.portraitUrl
         : DEFAULT_CLINIC_PROFILE.portraitUrl,
+    brainModelUrl:
+      typeof data.brainModelUrl === 'string' && isSafeUrl(data.brainModelUrl)
+        ? data.brainModelUrl.trim()
+        : '',
   };
 }
 
@@ -113,6 +117,9 @@ function sanitizeProfilePayload(profile: ClinicProfile): ClinicProfile {
     heroSubtitle: clampString(profile.heroSubtitle || '', FIELD_LIMITS.heroSubtitle),
     heroPrimaryCta: clampString(profile.heroPrimaryCta || '', FIELD_LIMITS.heroPrimaryCta),
     portraitUrl: safePortrait,
+    ...(profile.brainModelUrl && isSafeUrl(profile.brainModelUrl)
+      ? { brainModelUrl: clampString(profile.brainModelUrl, FIELD_LIMITS.brainModelUrl) }
+      : {}),
   };
 }
 
@@ -260,6 +267,68 @@ export async function saveClinicProfile(profile: ClinicProfile): Promise<ClinicP
     return clean;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export class BrainModelSaveError extends Error {
+  needsRulesUpdate: boolean;
+  constructor(message: string, needsRulesUpdate = false) {
+    super(message);
+    this.name = 'BrainModelSaveError';
+    this.needsRulesUpdate = needsRulesUpdate;
+  }
+}
+
+export async function getBrainModelUrl(): Promise<string> {
+  try {
+    const snap = await getDoc(doc(db, CLINIC_COLLECTION, CLINIC_DOC_ID));
+    if (!snap.exists()) return '';
+    const data = snap.data() as { brainModelUrl?: unknown };
+    return typeof data.brainModelUrl === 'string' && isSafeUrl(data.brainModelUrl)
+      ? data.brainModelUrl.trim()
+      : '';
+  } catch {
+    return '';
+  }
+}
+
+export async function saveBrainModelUrl(rawUrl: string): Promise<string> {
+  const cleanUrl = rawUrl.trim();
+  if (cleanUrl && !isSafeUrl(cleanUrl)) {
+    throw new BrainModelSaveError(
+      'O link precisa começar com https:// ou / e ter no máximo 500 caracteres.'
+    );
+  }
+  const ref = doc(db, CLINIC_COLLECTION, CLINIC_DOC_ID);
+  try {
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      await updateDoc(ref, {
+        brainModelUrl: cleanUrl,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      const base = sanitizeProfilePayload(DEFAULT_CLINIC_PROFILE);
+      await setDoc(ref, {
+        ...base,
+        brainModelUrl: cleanUrl,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    window.dispatchEvent(new CustomEvent('brain-model-updated', { detail: { url: cleanUrl } }));
+    return cleanUrl;
+  } catch (error) {
+    const code = (error as { code?: string })?.code || '';
+    const msg = error instanceof Error ? error.message : String(error);
+    if (code === 'permission-denied' || msg.includes('permission-denied') || msg.includes('Missing or insufficient permissions')) {
+      throw new BrainModelSaveError(
+        'As regras do Firestore ainda precisam ser atualizadas para aceitar o campo brainModelUrl. Cole o conteúdo atualizado de firestore.rules em Firebase Console → Firestore → Regras → Publicar.',
+        true
+      );
+    }
+    throw new BrainModelSaveError(
+      'Não foi possível salvar o link do modelo 3D agora. Tente novamente.'
+    );
   }
 }
 

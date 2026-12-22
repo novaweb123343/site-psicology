@@ -37,6 +37,7 @@ interface DemoTemplateProps {
   customSpecialties?: string[];
   primaryColor?: string;
   secondaryColor?: string;
+  brainModelUrl?: string;
   onEditPhoto?: () => void;
   onOpenAdminOverride?: () => void;
   showIntro?: boolean;
@@ -51,6 +52,7 @@ export function DemoTemplate({
   customSpecialties,
   primaryColor,
   secondaryColor,
+  brainModelUrl,
   onEditPhoto,
   onOpenAdminOverride,
   showIntro = true,
@@ -62,16 +64,35 @@ export function DemoTemplate({
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [privacyMounted, setPrivacyMounted] = useState(false);
   const [brainBuffer, setBrainBuffer] = useState<ArrayBuffer | null>(null);
+  const [liveBrainUrl, setLiveBrainUrl] = useState<string | undefined>(brainModelUrl);
+
+  useEffect(() => {
+    setLiveBrainUrl(brainModelUrl);
+  }, [brainModelUrl]);
 
   useEffect(() => {
     let active = true;
-    loadSavedBrainModel().then((buf) => {
-      if (active && buf) {
-        setBrainBuffer(buf);
+    const syncLocalBrain = () => {
+      loadSavedBrainModel().then((buf) => {
+        if (active) {
+          setBrainBuffer(buf);
+        }
+      });
+    };
+    syncLocalBrain();
+
+    const onUpdated = (event: Event) => {
+      const custom = event as CustomEvent<{ url?: string }>;
+      if (custom.detail && typeof custom.detail.url === 'string') {
+        setLiveBrainUrl(custom.detail.url);
       }
-    });
+      syncLocalBrain();
+    };
+    window.addEventListener('brain-model-updated', onUpdated);
+
     return () => {
       active = false;
+      window.removeEventListener('brain-model-updated', onUpdated);
     };
   }, []);
 
@@ -132,9 +153,9 @@ export function DemoTemplate({
           onEditPhoto={onEditPhoto}
         />
         <BrainSection
-          modelUrl={EMBEDDED_BRAIN_URL}
+          modelUrl={liveBrainUrl?.trim() || EMBEDDED_BRAIN_URL}
           modelBuffer={brainBuffer}
-          onSelectBrainFile={handleSelectBrainFile}
+          onSelectBrainFile={isAdmin ? handleSelectBrainFile : undefined}
         />
         <SpecialtiesSection
           customSpecialties={isDemoMode ? customSpecialties : undefined}

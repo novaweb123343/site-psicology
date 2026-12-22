@@ -71,7 +71,7 @@ service cloud.firestore {
           'education', 'specialtiesSummary', 'bio', 'clinicalApproach',
           'heroEyebrow', 'heroHeadlineStart', 'heroHeadlineHighlight',
           'heroHeadlineEnd', 'heroSubtitle', 'heroPrimaryCta',
-          'portraitUrl', 'updatedAt'
+          'portraitUrl', 'brainModelUrl', 'updatedAt'
         ]) &&
         (!('siteTitle' in data) || (data.siteTitle is string && data.siteTitle.size() <= 120)) &&
         data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
@@ -95,6 +95,7 @@ service cloud.firestore {
         (!('heroSubtitle' in data) || (data.heroSubtitle is string && data.heroSubtitle.size() <= 500)) &&
         (!('heroPrimaryCta' in data) || (data.heroPrimaryCta is string && data.heroPrimaryCta.size() <= 60)) &&
         (!('portraitUrl' in data) || data.portraitUrl == '' || isSafeUrl(data.portraitUrl)) &&
+        (!('brainModelUrl' in data) || data.brainModelUrl == '' || isSafeUrl(data.brainModelUrl)) &&
         data.updatedAt == request.time;
     }
 
@@ -179,7 +180,7 @@ service cloud.firestore {
           'education', 'specialtiesSummary', 'bio', 'clinicalApproach',
           'heroEyebrow', 'heroHeadlineStart', 'heroHeadlineHighlight',
           'heroHeadlineEnd', 'heroSubtitle', 'heroPrimaryCta',
-          'portraitUrl', 'updatedAt'
+          'portraitUrl', 'brainModelUrl', 'updatedAt'
         ]);
       allow delete: if false;
     }

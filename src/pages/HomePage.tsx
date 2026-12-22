@@ -6,18 +6,10 @@ import { useLanguage } from '../context/LanguageContext';
 import { DEFAULT_CLINIC_PROFILE } from '../data/defaultProfile';
 import { subscribeClinicProfile } from '../services/clinicProfileService';
 import { ClinicProfile } from '../types/profile';
-import { loadSavedBrainModel, saveBrainModel } from '../utils/brainStorage';
 
 const AdminDrawer = lazy(() =>
   import('../components/AdminDrawer').then((m) => ({ default: m.AdminDrawer }))
 );
-
-const embeddedBrainModules = import.meta.glob('/src/assets/models/*.{glb,gltf}', {
-  query: '?url',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
-const EMBEDDED_BRAIN_URL = Object.values(embeddedBrainModules)[0];
 
 export function HomePage() {
   const { isAdmin } = useAuth();
@@ -29,7 +21,6 @@ export function HomePage() {
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminMounted, setAdminMounted] = useState(false);
   const [focusPhotoSignal, setFocusPhotoSignal] = useState(0);
-  const [hasSavedBrain, setHasSavedBrain] = useState(Boolean(EMBEDDED_BRAIN_URL));
 
   useEffect(() => {
     const unsubscribe = subscribeClinicProfile((remote) => {
@@ -49,26 +40,6 @@ export function HomePage() {
     if (ogDesc) ogDesc.setAttribute('content', copy.meta.description);
   }, [displayProfile.siteTitle, copy.meta.title, copy.meta.description]);
 
-  useEffect(() => {
-    let active = true;
-    loadSavedBrainModel().then((buf) => {
-      if (active && buf) setHasSavedBrain(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const handleSelectBrainFile = useCallback(async (file: File) => {
-    try {
-      const buf = await file.arrayBuffer();
-      await saveBrainModel(buf);
-      setHasSavedBrain(true);
-    } catch {
-      // Ignore unreadable file errors
-    }
-  }, []);
-
   const openAdmin = useCallback(() => {
     setAdminMounted(true);
     setAdminOpen(true);
@@ -86,6 +57,7 @@ export function HomePage() {
         profile={displayProfile}
         isAdmin={isAdmin}
         isDemoMode={false}
+        brainModelUrl={profile.brainModelUrl}
         onEditPhoto={openAdminPhoto}
         onOpenAdminOverride={openAdmin}
         showIntro={true}
@@ -97,8 +69,6 @@ export function HomePage() {
             onClose={() => setAdminOpen(false)}
             profile={profile}
             onProfileSaved={setProfile}
-            hasCustomBrain={hasSavedBrain}
-            onSelectBrainFile={handleSelectBrainFile}
             focusPhotoSignal={focusPhotoSignal}
           />
         </Suspense>
