@@ -14,7 +14,7 @@ import {
   PsychologistStorageError,
   uploadPsychologistPhoto,
 } from '../services/psychologistService';
-import { ADMIN_EMAIL, isSafeUrl } from '../types/profile';
+import { isSafeUrl } from '../types/profile';
 import {
   DEFAULT_PRIMARY_COLOR,
   DEFAULT_SECONDARY_COLOR,
@@ -398,8 +398,7 @@ export function PsychologistFormModal({
                 {photoRuleHint && (
                   <p className="text-[11px] text-[#D7C9BA]">
                     Copie o conteúdo do arquivo <code>storage.rules</code> para{' '}
-                    <strong>Firebase Console → Storage → Rules</strong> (admin:{' '}
-                    <code>{ADMIN_EMAIL}</code>).
+                    <strong>Firebase Console → Storage → Rules</strong>.
                   </p>
                 )}
               </div>

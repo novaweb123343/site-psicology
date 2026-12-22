@@ -43,7 +43,6 @@ import {
   updatePsychologist,
 } from '../services/psychologistService';
 import {
-  ADMIN_EMAIL,
   APPOINTMENT_STATUSES,
   AppointmentRecord,
   AppointmentStatus,
@@ -380,8 +379,7 @@ export function AdminPage() {
           <ShieldCheck className="w-10 h-10 text-amber-300 mx-auto mb-4" />
           <h1 className="font-editorial text-3xl text-[#F7F1EA] font-medium">Acesso restrito</h1>
           <p className="mt-3 text-sm text-[#B5A89B] leading-relaxed">
-            A conta <span className="text-[#E8D2B0]">{user.email}</span> não possui permissão administrativa.
-            Entre com <span className="text-[#E8D2B0]">{ADMIN_EMAIL}</span>.
+            A conta <span className="text-[#E8D2B0]">{user.email}</span> não possui autorização para acessar esta área.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <button

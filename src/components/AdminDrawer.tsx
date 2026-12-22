@@ -30,7 +30,6 @@ import {
   uploadPortraitToStorage,
 } from '../services/clinicProfileService';
 import {
-  ADMIN_EMAIL,
   APPOINTMENT_STATUSES,
   AppointmentRecord,
   AppointmentStatus,
@@ -307,8 +306,7 @@ export function AdminDrawer({
             <p className="mt-2 text-sm text-[#B5A89B] max-w-sm">
               {adminCopy.unauthorizedPrefix}{' '}
               <span className="text-[#E8D2B0]">{user.email}</span>{' '}
-              {adminCopy.unauthorizedMiddle}{' '}
-              <span className="text-[#E8D2B0]">{ADMIN_EMAIL}</span>.
+              {adminCopy.unauthorizedMiddle}
             </p>
             <button
               type="button"
@@ -585,8 +583,7 @@ export function AdminDrawer({
                           <p className="text-[11px] text-[#D7C9BA] leading-relaxed">
                             {adminCopy.labels.storageRuleHintLead}{' '}
                             <strong>Storage → Rules</strong>
-                            {adminCopy.labels.storageRuleHintTail}{' '}
-                            <code>{ADMIN_EMAIL}</code>.
+                            {adminCopy.labels.storageRuleHintTail}
                           </p>
                         )}
                       </div>

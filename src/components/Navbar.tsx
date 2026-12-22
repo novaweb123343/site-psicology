@@ -1,14 +1,12 @@
 import { useState, useEffect } from 'react';
 import { motion, useScroll, useSpring } from 'motion/react';
-import { Globe, Lock, Menu, X } from 'lucide-react';
+import { Globe, Menu, X } from 'lucide-react';
 import { SITE_TRANSLATIONS } from '../config/translations';
 import { Language, useLanguage } from '../context/LanguageContext';
 import { ClinicProfile } from '../types/profile';
 
 interface NavbarProps {
   profile: ClinicProfile;
-  isAdmin: boolean;
-  onOpenAdmin: () => void;
 }
 
 function LanguageSwitch({
@@ -53,7 +51,7 @@ function LanguageSwitch({
   );
 }
 
-export function Navbar({ profile, isAdmin, onOpenAdmin }: NavbarProps) {
+export function Navbar({ profile }: NavbarProps) {
   const { lang, setLang } = useLanguage();
   const copy = SITE_TRANSLATIONS[lang];
   const [scrolled, setScrolled] = useState(false);
@@ -148,7 +146,7 @@ export function Navbar({ profile, isAdmin, onOpenAdmin }: NavbarProps) {
           ))}
         </nav>
 
-        {/* Zone 3: Language Toggle + Primary CTA + Painel Admin */}
+        {/* Zone 3: Language Toggle + Primary CTA */}
         <div className="flex items-center gap-2 shrink-0">
           <div className="hidden sm:flex">
             <LanguageSwitch lang={lang} onSelect={setLang} ariaLabel={copy.langToggleAria} />
@@ -162,17 +160,6 @@ export function Navbar({ profile, isAdmin, onOpenAdmin }: NavbarProps) {
           >
             {profile.heroPrimaryCta || copy.clinicianDefaults.heroPrimaryCta}
           </motion.a>
-
-          <motion.button
-            type="button"
-            onClick={onOpenAdmin}
-            whileHover={{ scale: 1.03, y: -1 }}
-            whileTap={{ scale: 0.97 }}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-full bg-[#140F0D]/90 border border-[#D4B07A]/35 text-[#E8D2B0] hover:border-[#E8D2B0]/70 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Lock className="w-3.5 h-3.5 text-[#D4B07A]" />
-            <span>{isAdmin ? copy.adminBtnActive : copy.adminBtn}</span>
-          </motion.button>
 
           <button
             type="button"
@@ -216,17 +203,6 @@ export function Navbar({ profile, isAdmin, onOpenAdmin }: NavbarProps) {
           >
             {profile.heroPrimaryCta || copy.clinicianDefaults.heroPrimaryCta}
           </a>
-          <button
-            type="button"
-            onClick={() => {
-              setMobileOpen(false);
-              onOpenAdmin();
-            }}
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-medium rounded-full bg-[#140F0D] border border-[#D4B07A]/35 text-[#E8D2B0] cursor-pointer"
-          >
-            <Lock className="w-4 h-4 text-[#D4B07A]" />
-            <span>{isAdmin ? copy.adminBtnActive : copy.adminBtn}</span>
-          </button>
         </nav>
       )}
     </header>

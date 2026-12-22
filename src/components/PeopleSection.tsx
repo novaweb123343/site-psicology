@@ -1,4 +1,4 @@
-import { ComponentType } from 'react';
+import { ComponentType, useRef } from 'react';
 import { motion } from 'motion/react';
 import { ShieldCheck, Sparkles, Video } from 'lucide-react';
 import { SITE_TRANSLATIONS } from '../config/translations';
@@ -11,9 +11,33 @@ const PILLAR_ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
   video: Video,
 };
 
-export function PeopleSection() {
+interface PeopleSectionProps {
+  onSecretAdminTrigger?: () => void;
+}
+
+export function PeopleSection({ onSecretAdminTrigger }: PeopleSectionProps) {
   const { lang } = useLanguage();
   const peopleCopy = SITE_TRANSLATIONS[lang].people;
+  const tapCountRef = useRef(0);
+  const tapTimerRef = useRef<number | null>(null);
+
+  const handleSecretTap = () => {
+    if (!onSecretAdminTrigger) return;
+    tapCountRef.current += 1;
+    if (tapTimerRef.current !== null) {
+      window.clearTimeout(tapTimerRef.current);
+    }
+    if (tapCountRef.current >= 3) {
+      tapCountRef.current = 0;
+      tapTimerRef.current = null;
+      onSecretAdminTrigger();
+      return;
+    }
+    tapTimerRef.current = window.setTimeout(() => {
+      tapCountRef.current = 0;
+      tapTimerRef.current = null;
+    }, 900);
+  };
 
   return (
     <section className="relative bg-[#0E0B09] py-20 md:py-28">
@@ -24,7 +48,10 @@ export function PeopleSection() {
           <div className="max-w-2xl">
             <StaggerGroup stagger={0.09} delayChildren={0.04}>
               <StaggerItem>
-                <p className="text-xs tracking-[0.14em] text-[#D4B07A] mb-3">
+                <p
+                  onClick={handleSecretTap}
+                  className="text-xs tracking-[0.14em] text-[#D4B07A] mb-3 select-none cursor-default"
+                >
                   {peopleCopy.eyebrow}
                 </p>
               </StaggerItem>

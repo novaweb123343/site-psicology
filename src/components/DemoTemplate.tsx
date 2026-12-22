@@ -139,7 +139,7 @@ export function DemoTemplate({
       <AmbientGoldParticles />
       <LuxuryCursor />
       {banner}
-      <Navbar profile={profile} isAdmin={isAdmin} onOpenAdmin={handleOpenAdmin} />
+      <Navbar profile={profile} />
 
       <motion.main
         initial={false}
@@ -162,7 +162,7 @@ export function DemoTemplate({
           clinicianName={isDemoMode ? profile.name : undefined}
         />
         <TherapySection />
-        <PeopleSection />
+        <PeopleSection onSecretAdminTrigger={handleOpenAdmin} />
         <AboutSection
           profile={profile}
           isAdmin={isAdmin}

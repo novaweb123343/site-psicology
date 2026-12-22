@@ -509,7 +509,7 @@ export const SITE_TRANSLATIONS: Record<Language, SiteTranslation> = {
       signInBtn: 'Entrar com Google',
       unauthorizedTitle: 'Acesso não autorizado',
       unauthorizedPrefix: 'A conta',
-      unauthorizedMiddle: 'não possui permissão de administrador. Entre com',
+      unauthorizedMiddle: 'não possui autorização para acessar esta área.',
       signOutBtn: 'Sair da conta',
       signOutShort: 'Sair',
       tabs: {
@@ -539,7 +539,7 @@ export const SITE_TRANSLATIONS: Record<Language, SiteTranslation> = {
           'JPG, PNG ou WebP até 10 MB. A imagem é otimizada automaticamente antes de ir para a nuvem.',
         storageRuleHintLead: 'No Firebase Console →',
         storageRuleHintTail:
-          ', permita escrita em clinic-media/ apenas para o e-mail administrador',
+          ', permita escrita em clinic-media/ apenas para a conta administradora autorizada.',
         photoUrlFallback: 'Ou cole um link direto da imagem (https:// ou /assets/...)',
         heroEyebrow: 'Chamada do Topo (Eyebrow)',
         heroSubtitle: 'Subtítulo Principal (Hero)',
@@ -1066,7 +1066,7 @@ export const SITE_TRANSLATIONS: Record<Language, SiteTranslation> = {
       signInBtn: 'Sign in with Google',
       unauthorizedTitle: 'Unauthorized access',
       unauthorizedPrefix: 'The account',
-      unauthorizedMiddle: 'does not have administrator permission. Please sign in with',
+      unauthorizedMiddle: 'does not have authorization to access this area.',
       signOutBtn: 'Sign out',
       signOutShort: 'Sign out',
       tabs: {
@@ -1096,7 +1096,7 @@ export const SITE_TRANSLATIONS: Record<Language, SiteTranslation> = {
           'JPG, PNG, or WebP up to 10 MB. Automatically optimized before uploading to the cloud.',
         storageRuleHintLead: 'In Firebase Console →',
         storageRuleHintTail:
-          ', allow writes under clinic-media/ strictly for the admin email',
+          ', allow writes under clinic-media/ only for the authorized administrator account.',
         photoUrlFallback: 'Or paste a direct image URL (https:// or /assets/...)',
         heroEyebrow: 'Hero Eyebrow',
         heroSubtitle: 'Hero Subtitle',
