@@ -35,9 +35,9 @@
 .champagne-gradient-text {
   background: linear-gradient(
     135deg,
-    var(--theme-secondary, #F3E2C7) 0%,
-    var(--theme-primary, #D4B07A) 48%,
-    var(--theme-deep, #B28952) 100%
+    var(--theme-text-secondary, #F3E2C7) 0%,
+    var(--theme-text-primary, #D4B07A) 48%,
+    var(--theme-text-deep, #B28952) 100%
   );
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;

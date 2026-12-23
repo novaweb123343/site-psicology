@@ -287,7 +287,7 @@ export function PsychologistFormModal({
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, professionalTitle: e.target.value }))
                 }
-                placeholder="Ex: Psicóloga Clínica · CRP 00/00000"
+                placeholder="Ex: Clinical Psychologist · Licensed Therapist"
                 className={inputClass}
               />
             </div>

@@ -67,20 +67,20 @@ function cleanupRateMaps(now) {
   }
 }
 
-export default async (req) => {
-  if (req.method !== 'POST') {
-    return jsonResponse(405, { ok: false, error: 'Método não permitido.' });
+export async function onRequest({ request, env }) {
+  if (request.method !== 'POST') {
+    return jsonResponse(405, { ok: false, error: 'Method not allowed.' });
   }
 
   try {
-    const rawText = await req.text();
+    const rawText = await request.text();
     if (rawText.length > 32768) {
-      return jsonResponse(413, { ok: false, error: 'Payload muito grande.' });
+      return jsonResponse(413, { ok: false, error: 'Payload too large.' });
     }
 
     const body = rawText ? JSON.parse(rawText) : null;
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
-      return jsonResponse(400, { ok: false, error: 'Dados inválidos.' });
+      return jsonResponse(400, { ok: false, error: 'Invalid request data.' });
     }
 
     // Honeypot check: silently succeed
@@ -101,40 +101,41 @@ export default async (req) => {
       typeof body.hcaptchaToken === 'string' ? body.hcaptchaToken.trim() : '';
 
     if (fullName.length < 2 || fullName.length > 100) {
-      return jsonResponse(400, { ok: false, error: 'Informe um nome completo válido.' });
+      return jsonResponse(400, { ok: false, error: 'Please enter a valid full name.' });
     }
     if (!isValidEmailAddress(email)) {
-      return jsonResponse(400, { ok: false, error: 'Informe um e-mail válido.' });
+      return jsonResponse(400, { ok: false, error: 'Please enter a valid email address.' });
     }
     if (email !== confirmEmail) {
-      return jsonResponse(400, { ok: false, error: 'Os e-mails informados não coincidem.' });
+      return jsonResponse(400, { ok: false, error: 'Email addresses do not match.' });
     }
     if (isDisposableEmail(email)) {
       return jsonResponse(400, {
         ok: false,
-        error: 'Não aceitamos e-mails temporários. Use um e-mail pessoal válido.',
+        error: 'Disposable email addresses are not accepted. Please use a personal email.',
       });
     }
     if (phone.length < 8 || phone.length > 30) {
-      return jsonResponse(400, { ok: false, error: 'Informe um telefone de contato válido.' });
+      return jsonResponse(400, { ok: false, error: 'Please enter a valid phone number.' });
     }
     if (!ALLOWED_SESSION_FORMATS.has(sessionFormat)) {
-      return jsonResponse(400, { ok: false, error: 'Formato de sessão inválido.' });
+      return jsonResponse(400, { ok: false, error: 'Invalid session format.' });
     }
     if (!ALLOWED_DAY_TIMES.has(preferredDayTime)) {
-      return jsonResponse(400, { ok: false, error: 'Período preferencial inválido.' });
+      return jsonResponse(400, { ok: false, error: 'Invalid preferred time.' });
     }
 
     const now = Date.now();
     cleanupRateMaps(now);
 
-    const forwarded = req.headers.get('x-nf-client-connection-ip') || req.headers.get('x-forwarded-for') || '';
+    const forwarded =
+      request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || '';
     const clientIp = forwarded.split(',')[0].trim() || 'unknown';
     const ipHistory = (ipRateLimitMap.get(clientIp) || []).filter((t) => now - t < IP_WINDOW_MS);
     if (ipHistory.length >= IP_MAX_REQUESTS) {
       return jsonResponse(429, {
         ok: false,
-        error: 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.',
+        error: 'Too many attempts. Please wait a few minutes and try again.',
       });
     }
 
@@ -143,16 +144,16 @@ export default async (req) => {
       const remainingMin = Math.ceil((EMAIL_COOLDOWN_MS - (now - lastEmailAt)) / 60000);
       return jsonResponse(429, {
         ok: false,
-        error: `Já recebemos uma solicitação recente deste e-mail. Tente novamente em cerca de ${remainingMin} min.`,
+        error: `We already received a recent request from this email. Try again in about ${remainingMin} min.`,
       });
     }
 
-    const hcaptchaSecret = process.env.HCAPTCHA_SECRET_KEY?.trim();
+    const hcaptchaSecret = String(env?.HCAPTCHA_SECRET_KEY || '').trim();
     if (hcaptchaSecret) {
       if (!hcaptchaToken) {
         return jsonResponse(400, {
           ok: false,
-          error: 'Confirme a verificação de segurança antes de enviar.',
+          error: 'Please complete the security verification before submitting.',
         });
       }
       const verifyParams = new URLSearchParams({
@@ -168,12 +169,12 @@ export default async (req) => {
       if (!verifyJson?.success) {
         return jsonResponse(400, {
           ok: false,
-          error: 'A verificação de segurança falhou. Tente novamente.',
+          error: 'Security verification failed. Please try again.',
         });
       }
     }
 
-    const web3formsKey = process.env.WEB3FORMS_ACCESS_KEY?.trim();
+    const web3formsKey = String(env?.WEB3FORMS_ACCESS_KEY || '').trim();
     let emailSent = false;
 
     if (web3formsKey) {
@@ -185,7 +186,7 @@ export default async (req) => {
         },
         body: JSON.stringify({
           access_key: web3formsKey,
-          subject: 'Nova Solicitação de Sessão - NovaWeb',
+          subject: 'New Session Request - NovaWeb',
           from_name: 'NovaWeb',
           replyto: email,
           nome: fullName,
@@ -201,7 +202,7 @@ export default async (req) => {
       } else {
         return jsonResponse(502, {
           ok: false,
-          error: 'Não foi possível enviar o e-mail no momento. Sua solicitação ficou registrada no painel.',
+          error: 'Unable to send email right now. Your request was saved in the panel.',
         });
       }
     }
@@ -214,7 +215,7 @@ export default async (req) => {
   } catch {
     return jsonResponse(500, {
       ok: false,
-      error: 'Erro interno ao processar a solicitação.',
+      error: 'Internal error processing request.',
     });
   }
-};
+}

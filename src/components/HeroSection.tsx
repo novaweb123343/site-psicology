@@ -233,7 +233,7 @@ export function HeroSection({
                         'radial-gradient(ellipse 76% 80% at 50% 42%, black 46%, transparent 96%)',
                     }}
                   />
-                ) : (
+                ) : isDemoMode ? (
                   <div className="w-full h-full flex flex-col items-center justify-center">
                     <div
                       className="w-44 h-44 sm:w-52 sm:h-52 rounded-full border flex items-center justify-center shadow-2xl"
@@ -246,6 +246,22 @@ export function HeroSection({
                       <span className="font-editorial text-6xl sm:text-7xl champagne-gradient-text font-medium tracking-wider">
                         {getInitials(profile.name)}
                       </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center px-6">
+                    <div className="relative w-64 sm:w-72 aspect-[3/4] rounded-[28px] border border-dashed border-[#D4B07A]/45 bg-[#120D0A]/85 shadow-[0_28px_60px_-24px_rgba(0,0,0,0.85)] flex flex-col items-center justify-center gap-4 text-center px-6">
+                      <div className="w-16 h-16 rounded-full border border-[#D4B07A]/35 bg-[#D4B07A]/10 flex items-center justify-center">
+                        <Camera className="w-7 h-7 text-[#D4B07A]" />
+                      </div>
+                      <div>
+                        <p className="font-editorial text-2xl sm:text-[26px] text-[#F3E2C7] font-medium tracking-wide">
+                          {copy.hero.clientPhotoLabel}
+                        </p>
+                        <p className="mt-1.5 text-xs tracking-[0.12em] uppercase text-[#9E8F82]">
+                          {copy.hero.clientPhotoSub}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 )}

@@ -63,13 +63,35 @@ export function buildThemeStyle(primaryInput?: string, secondaryInput?: string):
     secondaryInput && isValidHexColor(secondaryInput) ? secondaryInput : DEFAULT_SECONDARY_COLOR;
   const deep = shiftColor(primary, -0.22);
   const { r, g, b } = hexToRgb(primary);
-  const btnText = relativeLuminance(primary) > 0.36 ? '#140F0D' : '#F8F4EF';
+  const primaryLum = relativeLuminance(primary);
+  const secondaryLum = relativeLuminance(secondary);
+  const btnText = primaryLum > 0.36 ? '#140F0D' : '#F8F4EF';
+
+  // Ensure gradient text and accents stay crisp and vivid on the dark #0B0908 canvas
+  const textPrimary =
+    primaryLum < 0.16
+      ? shiftColor(primary, 0.56)
+      : primaryLum < 0.28
+        ? shiftColor(primary, 0.34)
+        : primary;
+  const textSecondary =
+    secondaryLum < 0.28
+      ? shiftColor(secondary, 0.62)
+      : secondaryLum < 0.44
+        ? shiftColor(secondary, 0.36)
+        : secondary;
+  const textDeep =
+    primaryLum < 0.16 ? shiftColor(primary, 0.36) : primary;
 
   return {
     ['--theme-primary' as string]: primary,
     ['--theme-secondary' as string]: secondary,
     ['--theme-deep' as string]: deep,
+    ['--theme-text-primary' as string]: textPrimary,
+    ['--theme-text-secondary' as string]: textSecondary,
+    ['--theme-text-deep' as string]: textDeep,
     ['--theme-rgb' as string]: `${r}, ${g}, ${b}`,
     ['--theme-btn-text' as string]: btnText,
   };
 }
+

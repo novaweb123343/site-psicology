@@ -9,36 +9,36 @@ export const SITE_CONFIG = {
   /** Crédito discreto exibido no rodapé */
   demoCredit: 'Site demonstrativo — Criado por NovaWeb',
   formSenderName: 'NovaWeb',
-  formSubject: 'Nova Solicitação de Sessão - Maria Isabel Faria',
+  formSubject: 'New Session Request - Clinical Psychology',
 
-  /** Identidade da Profissional */
+  /** Clinician Identity */
   clinician: {
-    name: 'Maria Isabel Faria',
-    shortName: 'Maria Isabel Faria',
-    title: 'Psicóloga',
-    credentialsLine: 'Maria Isabel Faria - Psicóloga',
-    licenseNumber: 'Sobrecarga emocional e autocuidado',
-    cityState: 'Brasil e exterior',
-    officeAddress: 'Terapia presencial e online para Brasil e exterior',
-    phone: '(11) 99999-0000',
-    displayEmail: 'contato@mariaisabelfaria.com.br',
-    hours: 'Seg – Sex · Horários flexíveis',
-    sessionLength: 'Sessões de 50 minutos',
-    instagram: '@mariaisabelfaria.psi',
-    instagramUrl: 'https://instagram.com',
-    education: 'Psicologia Clínica · Acompanhamento focado em saúde emocional feminina',
+    name: 'Client Name',
+    shortName: 'Client Name',
+    title: 'Clinical Psychologist',
+    credentialsLine: 'Client Name - Clinical Psychologist',
+    licenseNumber: 'Emotional overload & self-care',
+    cityState: 'In-person & online',
+    officeAddress: 'In-person and online therapy worldwide',
+    phone: '+1 (555) 000-0000',
+    displayEmail: 'contact@yourpractice.com',
+    hours: 'Mon – Fri · Flexible hours',
+    sessionLength: '50-minute sessions',
+    instagram: '',
+    instagramUrl: '',
+    education: 'Clinical Psychology · Focused on women’s emotional health',
     specialtiesSummary:
-      'Sobrecarga emocional, autocuidado, esgotamento emocional, ansiedade, culpa materna e profissional, limites saudáveis e autoestima',
+      'Emotional overload, self-care, burnout, anxiety, maternal and professional guilt, healthy boundaries, and self-esteem',
     bio:
-      'Maria Isabel Faria é psicóloga dedicada a acolher mulheres emocionalmente exaustas que acumulam papéis, responsabilidades e expectativas em silêncio. Em um espaço seguro, ético e sem julgamentos, oferece terapia presencial e online para mulheres no Brasil e no exterior.',
+      'A clinical psychologist dedicated to supporting emotionally exhausted women who silently carry multiple roles, responsibilities, and expectations. In a safe, ethical, and judgment-free space, offering in-person and online therapy worldwide.',
     clinicalApproach:
-      'Escuta acolhedora e estruturada com foco em sobrecarga emocional, regulação do estresse, construção de limites saudáveis e retomada do autocuidado na vida real.',
+      'Warm, structured listening centered on emotional overload, stress regulation, healthy boundary setting, and realistic self-care in everyday life.',
   },
 
   /** Fotos da profissional e da página */
   images: {
-    heroPortrait: '/assets/aistudio/image_7003384d.png',
-    aboutPortrait: '/assets/aistudio/image_7003384d.png',
+    heroPortrait: '',
+    aboutPortrait: '',
     officePreview: '/src/assets/images/people_therapy_conversation_1796041030213.jpg',
     stories: [
       {
@@ -430,8 +430,8 @@ export const SITE_CONFIG = {
 
   /** Metadados HTML */
   meta: {
-    title: 'Maria Isabel Faria - Psicóloga | Sobrecarga emocional e autocuidado',
+    title: 'Clinical Psychologist | Emotional Overload & Self-Care',
     description:
-      'Maria Isabel Faria - Psicóloga. Ajudo mulheres emocionalmente exaustas com foco em sobrecarga emocional e autocuidado. Terapia presencial e online para Brasil e exterior. Agende sua sessão.',
+      'Clinical psychology website template focused on emotional overload, anxiety, healthy boundaries, and sustainable self-care. In-person and online therapy worldwide.',
   },
 } as const;

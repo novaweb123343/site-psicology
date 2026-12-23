@@ -30,6 +30,7 @@ export interface SiteTranslation {
   clinicianDefaults: Pick<
     ClinicProfile,
     | 'siteTitle'
+    | 'name'
     | 'title'
     | 'licenseNumber'
     | 'cityState'
@@ -59,6 +60,8 @@ export interface SiteTranslation {
       sub: string;
     }>;
     portraitAlt: (name: string, title: string) => string;
+    clientPhotoLabel: string;
+    clientPhotoSub: string;
   };
   brainSection: {
     eyebrow: string;
@@ -313,8 +316,9 @@ export const SITE_TRANSLATIONS: Record<Language, SiteTranslation> = {
   pt: {
     demoCredit: SITE_CONFIG.demoCredit,
     meta: {
-      title: SITE_CONFIG.meta.title,
-      description: SITE_CONFIG.meta.description,
+      title: 'Psicóloga Clínica | Sobrecarga emocional e autocuidado',
+      description:
+        'Atendimento psicológico acolhedor com foco em sobrecarga emocional e autocuidado. Terapia presencial e online para Brasil e exterior. Agende sua sessão.',
     },
     introSkip: 'Pular intro',
     navAria: 'Navegação principal',
@@ -328,23 +332,27 @@ export const SITE_TRANSLATIONS: Record<Language, SiteTranslation> = {
     homeLabel: 'Início',
     nav: SITE_CONFIG.nav,
     clinicianDefaults: {
-      siteTitle: DEFAULT_CLINIC_PROFILE.siteTitle,
-      title: DEFAULT_CLINIC_PROFILE.title,
-      licenseNumber: DEFAULT_CLINIC_PROFILE.licenseNumber,
-      cityState: DEFAULT_CLINIC_PROFILE.cityState,
-      officeAddress: DEFAULT_CLINIC_PROFILE.officeAddress,
-      hours: DEFAULT_CLINIC_PROFILE.hours,
-      sessionLength: DEFAULT_CLINIC_PROFILE.sessionLength,
-      education: DEFAULT_CLINIC_PROFILE.education,
-      specialtiesSummary: DEFAULT_CLINIC_PROFILE.specialtiesSummary,
-      bio: DEFAULT_CLINIC_PROFILE.bio,
-      clinicalApproach: DEFAULT_CLINIC_PROFILE.clinicalApproach,
-      heroEyebrow: DEFAULT_CLINIC_PROFILE.heroEyebrow,
-      heroHeadlineStart: DEFAULT_CLINIC_PROFILE.heroHeadlineStart,
-      heroHeadlineHighlight: DEFAULT_CLINIC_PROFILE.heroHeadlineHighlight,
-      heroHeadlineEnd: DEFAULT_CLINIC_PROFILE.heroHeadlineEnd,
-      heroSubtitle: DEFAULT_CLINIC_PROFILE.heroSubtitle,
-      heroPrimaryCta: DEFAULT_CLINIC_PROFILE.heroPrimaryCta,
+      siteTitle: 'Psicóloga Clínica | Sobrecarga emocional e autocuidado',
+      name: 'Nome do Cliente',
+      title: 'Psicóloga Clínica',
+      licenseNumber: 'Sobrecarga emocional e autocuidado',
+      cityState: 'Presencial e online',
+      officeAddress: 'Terapia presencial e online para Brasil e exterior',
+      hours: 'Seg – Sex · Horários flexíveis',
+      sessionLength: 'Sessões de 50 minutos',
+      education: 'Psicologia Clínica · Acompanhamento focado em saúde emocional feminina',
+      specialtiesSummary:
+        'Sobrecarga emocional, autocuidado, esgotamento emocional, ansiedade, culpa materna e profissional, limites saudáveis e autoestima',
+      bio: 'Psicóloga dedicada a acolher mulheres emocionalmente exaustas que acumulam papéis, responsabilidades e expectativas em silêncio. Em um espaço seguro, ético e sem julgamentos, oferece terapia presencial e online para mulheres no Brasil e no exterior.',
+      clinicalApproach:
+        'Escuta acolhedora e estruturada com foco em sobrecarga emocional, regulação do estresse, construção de limites saudáveis e retomada do autocuidado na vida real.',
+      heroEyebrow: 'Sobrecarga emocional e autocuidado',
+      heroHeadlineStart: 'Ajudo mulheres',
+      heroHeadlineHighlight: 'emocionalmente exaustas',
+      heroHeadlineEnd: 'a respirar de novo.',
+      heroSubtitle:
+        'Terapia presencial e online para Brasil e exterior. Um espaço seguro e acolhedor para aliviar a sobrecarga emocional, estabelecer limites e resgatar o seu autocuidado.',
+      heroPrimaryCta: 'Agende sua sessão',
     },
     hero: {
       benefits: SITE_CONFIG.hero.benefits,
@@ -354,6 +362,8 @@ export const SITE_TRANSLATIONS: Record<Language, SiteTranslation> = {
       curveSubtitle: SITE_CONFIG.hero.curveSubtitle,
       features: SITE_CONFIG.hero.features,
       portraitAlt: (name, title) => `Retrato de ${name}, ${title}`,
+      clientPhotoLabel: 'Foto do cliente',
+      clientPhotoSub: 'Espaço reservado para retrato',
     },
     brainSection: {
       eyebrow: SITE_CONFIG.brainSection.eyebrow,
@@ -518,7 +528,7 @@ export const SITE_TRANSLATIONS: Record<Language, SiteTranslation> = {
         security: 'Segurança & 3D',
       },
       siteTitleLabel: 'Nome do Site (aba do navegador)',
-      siteTitlePlaceholder: 'Ex.: Maria Isabel Faria - Psicóloga',
+      siteTitlePlaceholder: 'Ex.: Nome do Cliente - Psicóloga Clínica',
       siteTitleHint:
         'Ao salvar, o título da aba e os dados abaixo atualizam em tempo real em todos os computadores.',
       labels: {
@@ -592,9 +602,9 @@ export const SITE_TRANSLATIONS: Record<Language, SiteTranslation> = {
   en: {
     demoCredit: 'Demo website — Created by NovaWeb',
     meta: {
-      title: 'Maria Isabel Faria - Psychologist | Emotional Overload & Self-Care',
+      title: 'Clinical Psychologist | Emotional Overload & Self-Care',
       description:
-        'Maria Isabel Faria - Clinical Psychologist. Supporting emotionally exhausted women through emotional overload, anxiety, healthy boundaries, and sustainable self-care. In-person and online therapy worldwide.',
+        'Clinical psychology practice supporting emotionally exhausted women through emotional overload, anxiety, healthy boundaries, and sustainable self-care. In-person and online therapy worldwide.',
     },
     introSkip: 'Skip intro',
     navAria: 'Primary navigation',
@@ -614,17 +624,18 @@ export const SITE_TRANSLATIONS: Record<Language, SiteTranslation> = {
       { href: '#consultation', label: 'Book' },
     ],
     clinicianDefaults: {
-      siteTitle: 'Maria Isabel Faria - Psychologist | Emotional Overload & Self-Care',
-      title: 'Psychologist',
+      siteTitle: 'Clinical Psychologist | Emotional Overload & Self-Care',
+      name: 'Client Name',
+      title: 'Clinical Psychologist',
       licenseNumber: 'Emotional overload & self-care',
-      cityState: 'Brazil & worldwide',
-      officeAddress: 'In-person and online therapy for Brazil and abroad',
+      cityState: 'In-person & online',
+      officeAddress: 'In-person and online therapy worldwide',
       hours: 'Mon – Fri · Flexible hours',
       sessionLength: '50-minute sessions',
       education: 'Clinical Psychology · Focused on women’s emotional health',
       specialtiesSummary:
         'Emotional overload, self-care, burnout, anxiety, maternal and professional guilt, healthy boundaries, and self-esteem',
-      bio: 'Maria Isabel Faria is a clinical psychologist dedicated to supporting emotionally exhausted women who silently carry multiple roles, responsibilities, and expectations. In a safe, ethical, and judgment-free space, she offers in-person and online therapy worldwide.',
+      bio: 'A clinical psychologist dedicated to supporting emotionally exhausted women who silently carry multiple roles, responsibilities, and expectations. In a safe, ethical, and judgment-free space, offering in-person and online therapy worldwide.',
       clinicalApproach:
         'Warm, structured listening centered on emotional overload, stress regulation, healthy boundary setting, and realistic self-care in everyday life.',
       heroEyebrow: 'Emotional overload and self-care',
@@ -632,9 +643,9 @@ export const SITE_TRANSLATIONS: Record<Language, SiteTranslation> = {
       heroHeadlineHighlight: 'emotionally exhausted women',
       heroHeadlineEnd: 'breathe again.',
       heroSubtitle:
-        'In-person and online therapy for Brazil and abroad. A safe, warm space to relieve emotional overload, set healthy boundaries, and reclaim your self-care.',
+        'In-person and online therapy worldwide. A safe, warm space to relieve emotional overload, set healthy boundaries, and reclaim your self-care.',
       heroPrimaryCta: 'Book your session',
-    } as SiteTranslation['clinicianDefaults'],
+    },
     hero: {
       benefits: [
         'Genuine support for women feeling drained from holding everything together',
@@ -648,11 +659,13 @@ export const SITE_TRANSLATIONS: Record<Language, SiteTranslation> = {
         'You do not have to wait until you hit your breaking point to care for yourself. Take the first step with a compassionate conversation.',
       features: [
         { key: 'clock', label: '50 minutes', sub: 'Individual session' },
-        { key: 'video', label: 'In-Person & Online', sub: 'Brazil & abroad' },
+        { key: 'video', label: 'In-Person & Online', sub: 'Worldwide' },
         { key: 'shield', label: 'Full Confidentiality', sub: 'Safe space' },
         { key: 'lock', label: 'Real Self-Care', sub: 'At your own pace' },
       ],
       portraitAlt: (name, title) => `Portrait of ${name}, ${title}`,
+      clientPhotoLabel: 'Client photo',
+      clientPhotoSub: 'Reserved portrait space',
     },
     brainSection: {
       eyebrow: 'Emotional Overload & Neuroscience',
@@ -1075,7 +1088,7 @@ export const SITE_TRANSLATIONS: Record<Language, SiteTranslation> = {
         security: 'Security & 3D',
       },
       siteTitleLabel: 'Site Name (browser tab)',
-      siteTitlePlaceholder: 'e.g., Maria Isabel Faria - Psychologist',
+      siteTitlePlaceholder: 'e.g., Client Name - Clinical Psychologist',
       siteTitleHint:
         'Once saved, the browser tab title and fields below update live across every visitor’s computer.',
       labels: {
@@ -1149,15 +1162,16 @@ export const SITE_TRANSLATIONS: Record<Language, SiteTranslation> = {
 };
 
 export function resolveLocalizedProfile(profile: ClinicProfile, lang: Language): ClinicProfile {
-  if (lang === 'pt') return profile;
-  const en = SITE_TRANSLATIONS.en.clinicianDefaults;
-  const pick = <K extends keyof typeof en>(key: K): string => {
+  const defaults = SITE_TRANSLATIONS[lang].clinicianDefaults;
+  const isDefaultName = !profile.name || profile.name === DEFAULT_CLINIC_PROFILE.name;
+  const pick = <K extends keyof typeof defaults>(key: K): string => {
     const val = profile[key];
-    return !val || val === DEFAULT_CLINIC_PROFILE[key] ? en[key] : val;
+    return !val || val === DEFAULT_CLINIC_PROFILE[key] ? defaults[key] : val;
   };
   return {
     ...profile,
     siteTitle: pick('siteTitle'),
+    name: isDefaultName ? defaults.name : profile.name,
     title: pick('title'),
     licenseNumber: pick('licenseNumber'),
     cityState: pick('cityState'),

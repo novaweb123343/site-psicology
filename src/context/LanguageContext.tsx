@@ -6,13 +6,34 @@ const STORAGE_KEY = 'novaweb_site_lang';
 
 interface LanguageContextValue {
   lang: Language;
-  setLang: (next: Language) => void;
+  setLang: (next: Language, persist?: boolean) => void;
   toggleLang: () => void;
 }
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
+function readUrlLangParam(): Language | null {
+  try {
+    const param = new URLSearchParams(window.location.search).get('lang')?.toLowerCase();
+    if (param === 'en' || param === 'pt') return param;
+  } catch {
+    // Ignore URL parsing errors
+  }
+  return null;
+}
+
+function isDemoPathname(): boolean {
+  try {
+    return /^\/demo(\/|$)/.test(window.location.pathname);
+  } catch {
+    return false;
+  }
+}
+
 function readInitialLanguage(): Language {
+  const fromUrl = readUrlLangParam();
+  if (fromUrl) return fromUrl;
+  if (isDemoPathname()) return 'en';
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (saved === 'en' || saved === 'pt') {
@@ -21,7 +42,7 @@ function readInitialLanguage(): Language {
   } catch {
     // Ignore storage access errors
   }
-  return 'pt';
+  return 'en';
 }
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
@@ -29,19 +50,29 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = lang === 'en' ? 'en-US' : 'pt-BR';
-    try {
-      window.localStorage.setItem(STORAGE_KEY, lang);
-    } catch {
-      // Ignore storage access errors
-    }
   }, [lang]);
 
-  const setLang = useCallback((next: Language) => {
+  const setLang = useCallback((next: Language, persist = true) => {
     setLangState(next);
+    if (persist) {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        // Ignore storage access errors
+      }
+    }
   }, []);
 
   const toggleLang = useCallback(() => {
-    setLangState((prev) => (prev === 'pt' ? 'en' : 'pt'));
+    setLangState((prev) => {
+      const next = prev === 'pt' ? 'en' : 'pt';
+      try {
+        window.localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        // Ignore storage access errors
+      }
+      return next;
+    });
   }, []);
 
   return (

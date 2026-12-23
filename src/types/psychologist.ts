@@ -100,42 +100,54 @@ export function buildUniqueSlugFromSet(baseName: string, existingSlugs: Set<stri
 
 /**
  * Maps an independent PsychologistDemo strictly into the ClinicProfile shape
- * consumed by the visual template, with zero fallback to another clinician's data.
+ * consumed by the visual template, localized to the active language ('en' or 'pt'),
+ * with zero fallback to another clinician's data.
  */
-export function psychologistToClinicProfile(demo: PsychologistDemo): ClinicProfile {
+export function psychologistToClinicProfile(
+  demo: PsychologistDemo,
+  lang: 'pt' | 'en' = 'en'
+): ClinicProfile {
+  const isEn = lang === 'en';
   const specialtiesJoined = demo.specialties.filter(Boolean).join(', ');
   const headlineSubject =
     demo.specialties.length > 0
-      ? demo.specialties.slice(0, 2).join(' e ').toLowerCase()
-      : 'saúde emocional';
+      ? demo.specialties.slice(0, 2).join(isEn ? ' & ' : ' e ').toLowerCase()
+      : isEn
+        ? 'emotional well-being'
+        : 'saúde emocional';
 
   return {
     siteTitle: `${demo.name} - ${demo.professionalTitle}`,
     name: demo.name,
     title: demo.professionalTitle,
     licenseNumber: demo.specialties[0] || demo.professionalTitle,
-    cityState: demo.address || 'Atendimento online e presencial',
-    officeAddress: demo.address || 'Atendimento online e presencial',
+    cityState: demo.address || (isEn ? 'Online & in-person therapy' : 'Atendimento online e presencial'),
+    officeAddress: demo.address || (isEn ? 'Online & in-person therapy' : 'Atendimento online e presencial'),
     phone: demo.phone,
     displayEmail: demo.email,
-    hours: 'Seg – Sex · Horários flexíveis',
-    sessionLength: 'Sessões de 50 minutos',
+    hours: isEn ? 'Mon – Fri · Flexible hours' : 'Seg – Sex · Horários flexíveis',
+    sessionLength: isEn ? '50-minute sessions' : 'Sessões de 50 minutos',
     instagram: '',
     education: demo.professionalTitle,
     specialtiesSummary: specialtiesJoined || demo.professionalTitle,
     bio: demo.biography || `${demo.name} — ${demo.professionalTitle}.`,
     clinicalApproach: specialtiesJoined
-      ? `Atendimento acolhedor com foco em ${specialtiesJoined}.`
-      : `Acompanhamento terapêutico ético, acolhedor e individualizado.`,
+      ? isEn
+        ? `Compassionate care focused on ${specialtiesJoined}.`
+        : `Atendimento acolhedor com foco em ${specialtiesJoined}.`
+      : isEn
+        ? 'Ethical, warm, and individualized therapeutic support.'
+        : 'Acompanhamento terapêutico ético, acolhedor e individualizado.',
     heroEyebrow: demo.professionalTitle,
-    heroHeadlineStart: 'Cuidado em',
+    heroHeadlineStart: isEn ? 'Care for' : 'Cuidado em',
     heroHeadlineHighlight: headlineSubject,
-    heroHeadlineEnd: 'no seu ritmo.',
+    heroHeadlineEnd: isEn ? 'at your own pace.' : 'no seu ritmo.',
     heroSubtitle:
       demo.biography.length > 260
         ? `${demo.biography.slice(0, 257).trimEnd()}...`
         : demo.biography || `${demo.name} — ${demo.professionalTitle}.`,
-    heroPrimaryCta: 'Agende sua sessão',
+    heroPrimaryCta: isEn ? 'Book your session' : 'Agende sua sessão',
     portraitUrl: demo.profilePhoto || '',
   };
 }
+

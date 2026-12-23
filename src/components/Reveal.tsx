@@ -1,5 +1,5 @@
-import { CSSProperties, ReactNode } from 'react';
-import { motion, type Variants } from 'motion/react';
+import { CSSProperties, ReactNode, useRef } from 'react';
+import { motion, useInView, type Variants } from 'motion/react';
 
 interface RevealProps {
   children: ReactNode;
@@ -129,6 +129,8 @@ export function ScrollFormText({
   className = '',
   style,
 }: ScrollFormTextProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isInView = useInView(containerRef, { once: true, amount: 0.05 });
   const words = text.trim().split(/\s+/).filter(Boolean);
   const highlightIndices = new Set<number>();
 
@@ -177,6 +179,7 @@ export function ScrollFormText({
   const containerVariants: Variants = {
     hidden: {},
     visible: {
+      opacity: 1,
       transition: {
         staggerChildren: chunkStagger,
         delayChildren: 0.03,
@@ -200,28 +203,48 @@ export function ScrollFormText({
   };
 
   return (
-    <Tag className={className} style={style}>
-      <motion.span
-        variants={containerVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.14 }}
-        className="inline"
-      >
-        {chunks.map((chunk, idx) => (
-          <span key={`${chunk.label}-${idx}`}>
-            <motion.span
-              variants={wordVariants}
-              className={`inline-block ${
-                chunk.isHighlight ? 'champagne-gradient-text italic font-normal' : ''
-              }`}
-            >
-              {chunk.label}
-            </motion.span>
-            {idx < chunks.length - 1 ? ' ' : ''}
-          </span>
-        ))}
-      </motion.span>
+    <Tag
+      ref={containerRef as React.RefObject<HTMLHeadingElement & HTMLParagraphElement>}
+      className={className}
+      style={style}
+    >
+      {isInView ? (
+        <span className="inline">
+          {chunks.map((chunk, idx) => (
+            <span key={`${idx}-${chunk.label}`}>
+              <span
+                className={`inline-block ${
+                  chunk.isHighlight ? 'champagne-gradient-text italic font-normal' : ''
+                }`}
+              >
+                {chunk.label}
+              </span>
+              {idx < chunks.length - 1 ? ' ' : ''}
+            </span>
+          ))}
+        </span>
+      ) : (
+        <motion.span
+          variants={containerVariants}
+          initial="hidden"
+          animate="hidden"
+          className="inline"
+        >
+          {chunks.map((chunk, idx) => (
+            <span key={`${idx}-${chunk.label}`}>
+              <motion.span
+                variants={wordVariants}
+                className={`inline-block ${
+                  chunk.isHighlight ? 'champagne-gradient-text italic font-normal' : ''
+                }`}
+              >
+                {chunk.label}
+              </motion.span>
+              {idx < chunks.length - 1 ? ' ' : ''}
+            </span>
+          ))}
+        </motion.span>
+      )}
     </Tag>
   );
 }

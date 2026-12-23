@@ -202,7 +202,7 @@ export function AboutSection({
                     decoding="async"
                     className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                   />
-                ) : (
+                ) : isDemoMode ? (
                   <div className="w-full h-full flex flex-col items-center justify-center bg-[#140F0D]">
                     <span className="font-editorial text-7xl champagne-gradient-text font-medium tracking-wider">
                       {getAboutInitials(clinician.name)}
@@ -210,6 +210,20 @@ export function AboutSection({
                     <span className="mt-3 text-xs tracking-[0.14em] uppercase text-[#A89888]">
                       {clinician.title}
                     </span>
+                  </div>
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-4 bg-[#140F0D] border border-dashed border-[#D4B07A]/35 rounded-[22px] text-center px-8">
+                    <div className="w-16 h-16 rounded-full border border-[#D4B07A]/35 bg-[#D4B07A]/10 flex items-center justify-center">
+                      <Camera className="w-7 h-7 text-[#D4B07A]" />
+                    </div>
+                    <div>
+                      <p className="font-editorial text-3xl text-[#F3E2C7] font-medium tracking-wide">
+                        {copy.hero.clientPhotoLabel}
+                      </p>
+                      <p className="mt-2 text-xs tracking-[0.12em] uppercase text-[#9E8F82]">
+                        {copy.hero.clientPhotoSub}
+                      </p>
+                    </div>
                   </div>
                 )}
                 <div
