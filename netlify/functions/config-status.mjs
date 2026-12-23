@@ -1,6 +1,6 @@
-export async function onRequestGet({ env }) {
-  const emailProxyConfigured = Boolean(String(env?.WEB3FORMS_ACCESS_KEY || '').trim());
-  const captchaConfigured = Boolean(String(env?.HCAPTCHA_SECRET_KEY || '').trim());
+export default async () => {
+  const emailProxyConfigured = Boolean(process.env.WEB3FORMS_ACCESS_KEY?.trim());
+  const captchaConfigured = Boolean(process.env.HCAPTCHA_SECRET_KEY?.trim());
 
   return new Response(
     JSON.stringify({
@@ -18,4 +18,4 @@ export async function onRequestGet({ env }) {
       },
     }
   );
-}
+};

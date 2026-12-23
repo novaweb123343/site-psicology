@@ -1,1 +1,3 @@
-/*  /index.html  200
+/api/config/status  /.netlify/functions/config-status  200
+/api/appointments   /.netlify/functions/appointments   200
+/*                  /index.html                        200

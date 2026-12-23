@@ -67,13 +67,13 @@ function cleanupRateMaps(now) {
   }
 }
 
-export async function onRequest({ request, env }) {
-  if (request.method !== 'POST') {
+export default async (req) => {
+  if (req.method !== 'POST') {
     return jsonResponse(405, { ok: false, error: 'Method not allowed.' });
   }
 
   try {
-    const rawText = await request.text();
+    const rawText = await req.text();
     if (rawText.length > 32768) {
       return jsonResponse(413, { ok: false, error: 'Payload too large.' });
     }
@@ -129,7 +129,7 @@ export async function onRequest({ request, env }) {
     cleanupRateMaps(now);
 
     const forwarded =
-      request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || '';
+      req.headers.get('x-nf-client-connection-ip') || req.headers.get('x-forwarded-for') || '';
     const clientIp = forwarded.split(',')[0].trim() || 'unknown';
     const ipHistory = (ipRateLimitMap.get(clientIp) || []).filter((t) => now - t < IP_WINDOW_MS);
     if (ipHistory.length >= IP_MAX_REQUESTS) {
@@ -148,7 +148,7 @@ export async function onRequest({ request, env }) {
       });
     }
 
-    const hcaptchaSecret = String(env?.HCAPTCHA_SECRET_KEY || '').trim();
+    const hcaptchaSecret = process.env.HCAPTCHA_SECRET_KEY?.trim();
     if (hcaptchaSecret) {
       if (!hcaptchaToken) {
         return jsonResponse(400, {
@@ -174,7 +174,7 @@ export async function onRequest({ request, env }) {
       }
     }
 
-    const web3formsKey = String(env?.WEB3FORMS_ACCESS_KEY || '').trim();
+    const web3formsKey = process.env.WEB3FORMS_ACCESS_KEY?.trim();
     let emailSent = false;
 
     if (web3formsKey) {
@@ -218,4 +218,4 @@ export async function onRequest({ request, env }) {
       error: 'Internal error processing request.',
     });
   }
-}
+};
